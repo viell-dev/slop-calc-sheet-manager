@@ -11,6 +11,8 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 - Describe in the guide's known issues that, with LibreOffice's gtk3 interface and several hundred
   sheets picked, a quick short drag back to its own row can act as a click
   ([#359](https://github.com/viell-dev/slop-calc-sheet-manager/issues/359)).
+- Update development tools to Ruff 0.17.6, PyYAML 6.0.4 and types-PyYAML 6.0.12.20261122. These
+  dependencies do not ship in the extension.
 
 ## 0.0.12 - 2026-12-02
 
