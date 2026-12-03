@@ -5,6 +5,35 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-04
+
+First stable release. It is release candidate 0.0.12 with a new version number, and a person tried
+the candidate before this release
+([#337](https://github.com/viell-dev/slop-calc-sheet-manager/issues/337)). Requires LibreOffice
+26.2.1 or later with Python support. LibreOffice's **Check for Updates** offers it to installed
+earlier builds. Read
+[Compatibility and known issues](https://viell-dev.github.io/slop-calc-sheet-manager/guide/known-issues)
+before use.
+
+Sheet Manager adds a list of a workbook's sheets to Calc's sidebar:
+
+- Every sheet in tab order, showing the viewed sheet, hidden and protected sheets, scenarios and
+  tab colours, and following changes made anywhere.
+- Picks that are independent of Calc's sheet tabs: click, Ctrl and Shift, type-ahead and full
+  keyboard navigation, with a footer while Calc's tabs are grouped.
+- Drag and drop of any picked sheets to any position, with an insertion line and scrolling near the
+  list's edges.
+- Move to Top, Up, Down and Bottom from the buttons, the menu and Alt shortcuts.
+- Calc's Insert, Delete, Rename and Hide or Show sheet commands in the list's menu, acting on
+  exactly the sheet right-clicked or the picked sheets.
+- Rename Sheets for several picked sheets at once, with literal find and replace, showing every
+  problem before anything changes.
+- One undo step for each move or batch rename. One that fails part-way is undone and checked.
+  Actions that cannot be done safely, such as a move in a read-only workbook or one whose sheet
+  structure is protected, are unavailable, with the reason in their help text.
+
+Since 0.0.12:
+
 - Move the maintaining agents' rules for all code, review details, and procedures for dependency
   defects and security fixes from AGENTS.md into two developer guide pages, so that the agents'
   instruction file stays short enough for agent tools to read in full.
