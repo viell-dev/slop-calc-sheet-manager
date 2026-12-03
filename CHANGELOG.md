@@ -7,11 +7,11 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## 0.1.0 - 2026-12-04
 
-First stable release. It is release candidate 0.0.12 with a new version number, and a person tried
-the candidate before this release
-([#337](https://github.com/viell-dev/slop-calc-sheet-manager/issues/337)). Requires LibreOffice
-26.2.1 or later with Python support. LibreOffice's **Check for Updates** offers it to installed
-earlier builds. Read
+First stable release. It is release candidate 0.0.12 with a new version number. A person tried the
+previous candidate, 0.0.11, before this release
+([#337](https://github.com/viell-dev/slop-calc-sheet-manager/issues/337)); 0.0.12 changed only
+fixes within the same tasks. Requires LibreOffice 26.2.1 or later with Python support.
+LibreOffice's **Check for Updates** offers it to installed earlier builds. Read
 [Compatibility and known issues](https://viell-dev.github.io/slop-calc-sheet-manager/guide/known-issues)
 before use.
 
@@ -21,27 +21,17 @@ Sheet Manager adds a list of a workbook's sheets to Calc's sidebar:
   tab colours, and following changes made anywhere.
 - Picks that are independent of Calc's sheet tabs: click, Ctrl and Shift, type-ahead and full
   keyboard navigation, with a footer while Calc's tabs are grouped.
-- Drag and drop of any picked sheets to any position, with an insertion line and scrolling near the
-  list's edges.
+- Drag and drop of the picked sheets to a new position, with an insertion line and scrolling near
+  the list's edges. A scenario sheet moves with the sheet it belongs to.
 - Move to Top, Up, Down and Bottom from the buttons, the menu and Alt shortcuts.
-- Calc's Insert, Delete, Rename and Hide or Show sheet commands in the list's menu, acting on
-  exactly the sheet right-clicked or the picked sheets.
-- Rename Sheets for several picked sheets at once, with literal find and replace, showing every
-  problem before anything changes.
-- One undo step for each move or batch rename. One that fails part-way is undone and checked.
-  Actions that cannot be done safely, such as a move in a read-only workbook or one whose sheet
-  structure is protected, are unavailable, with the reason in their help text.
-
-Since 0.0.12:
-
-- Move the maintaining agents' rules for all code, review details, and procedures for dependency
-  defects and security fixes from AGENTS.md into two developer guide pages, so that the agents'
-  instruction file stays short enough for agent tools to read in full.
-- Describe in the guide's known issues that, with LibreOffice's gtk3 interface and several hundred
-  sheets picked, a quick short drag back to its own row can act as a click
-  ([#359](https://github.com/viell-dev/slop-calc-sheet-manager/issues/359)).
-- Update development tools to Ruff 0.17.6, PyYAML 6.0.4 and types-PyYAML 6.0.12.20261122. These
-  dependencies do not ship in the extension.
+- Calc's Insert, Delete, Rename and Hide sheet commands in the list's menu, acting on exactly the
+  sheet right-clicked or the picked sheets, and Show Sheet for hidden ones.
+- Rename Sheets for several picked sheets at once, with literal find and replace. Proposed names
+  are checked, and the problems found are shown, before anything changes.
+- One undo step for each move, batch rename or Show Sheet. If a move or batch rename fails
+  part-way, the list undoes it, checks the result, and tells you if it could not confirm that the
+  workbook was restored. Actions that cannot be done safely, such as a move in a read-only workbook
+  or one whose sheet structure is protected, are unavailable, with the reason in their help text.
 
 ## 0.0.12 - 2026-12-03
 
@@ -68,6 +58,17 @@ precedes 0.1.0.
   opened an error message ([#353](https://github.com/viell-dev/slop-calc-sheet-manager/issues/353)).
 - A Ctrl+click after a Ctrl+Shift+click and a middle click adds its sheet rather than clear the
   selection ([#328](https://github.com/viell-dev/slop-calc-sheet-manager/issues/328)).
+
+Also in 0.0.12, after its release notes were written:
+
+- Describe in the guide's known issues that, with LibreOffice's gtk3 interface and several hundred
+  sheets picked, a quick short drag back to its own row can act as a click
+  ([#359](https://github.com/viell-dev/slop-calc-sheet-manager/issues/359)).
+- Move the maintaining agents' rules for all code, review details, and procedures for dependency
+  defects and security fixes from AGENTS.md into two developer guide pages, so that the agents'
+  instruction file stays short enough for agent tools to read in full.
+- Update development tools to Ruff 0.17.6, PyYAML 6.0.4 and types-PyYAML 6.0.12.20261122. These
+  dependencies do not ship in the extension.
 
 ## 0.0.11 - 2026-11-25
 
