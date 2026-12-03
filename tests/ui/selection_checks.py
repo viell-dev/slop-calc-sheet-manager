@@ -13,6 +13,7 @@ import time
 
 import sheet_list_view as view
 import uno
+from com.sun.star.beans import PropertyValue
 from focus_checks import CursorProbe
 from workbook import NAMES, PressProbe, wait_until
 from xinput import MIDDLE, Pointer
@@ -451,7 +452,7 @@ def middle_button_action(context):
     provider = context.ServiceManager.createInstanceWithContext(
         "com.sun.star.configuration.ConfigurationProvider", context
     )
-    path = uno.createUnoStruct("com.sun.star.beans.PropertyValue")
+    path = PropertyValue()
     path.Name, path.Value = "nodepath", "/org.openoffice.Office.Common/View/Dialog"
     access = provider.createInstanceWithArguments(
         "com.sun.star.configuration.ConfigurationAccess", (path,)
