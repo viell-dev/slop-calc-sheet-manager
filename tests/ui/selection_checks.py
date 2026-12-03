@@ -13,6 +13,7 @@ import time
 
 import sheet_list_view as view
 import uno
+from com.sun.star.beans import PropertyValue
 from focus_checks import CursorProbe
 from workbook import NAMES, PressProbe, wait_until
 from xinput import MIDDLE, Pointer
@@ -440,6 +441,28 @@ def check_tab_selection_sync(book):
     }
 
 
+AUTOSCROLL = 1
+"""`MiddleMouseButton`'s value for autoscroll; 0 is no action and 2 pastes the selection."""
+
+
+def middle_button_action(context):
+    """The office's middle-button action, which VCL takes from the configuration at startup
+    (`svtools/source/config/apearcfg.cxx`): autoscroll by default on Windows and paste selection
+    on other systems (`officecfg/registry/data/org/openoffice/Office/Common.xcu`)."""
+    provider = context.ServiceManager.createInstanceWithContext(
+        "com.sun.star.configuration.ConfigurationProvider", context
+    )
+    path = PropertyValue()
+    path.Name, path.Value = "nodepath", "/org.openoffice.Office.Common/View/Dialog"
+    access = provider.createInstanceWithArguments(
+        "com.sun.star.configuration.ConfigurationAccess", (path,)
+    )
+    try:
+        return access.getPropertyValue("MiddleMouseButton")
+    finally:
+        access.dispose()
+
+
 def check_ctrl_clicks_after_a_ctrl_shift_range(book):
     """Ctrl+clicks after a real Ctrl+Shift+click toggle their rows, and a quick triple Ctrl+click
     toggles its row three times (#294, #310's review).
@@ -452,6 +475,11 @@ def check_ctrl_clicks_after_a_ctrl_shift_range(book):
     only a click count of 1. The list counts the tree's changes that it did not make, and must
     expect no change from these presses: before that, it refused each of them and cleared the
     selection.
+
+    Where the middle button is set to autoscroll, Windows' default, the middle click also starts
+    the tree's autoscroll, and VCL takes the next press only to end it (`ImplHandleMouseEvent`):
+    the Ctrl+click on Echo after it changed nothing on Windows (#367). The check ends autoscroll
+    with a plain click, as a user does, which must leave the picks and add mode as they were.
     """
     evidence = {}
     book.click(0)
@@ -462,6 +490,13 @@ def check_ctrl_clicks_after_a_ctrl_shift_range(book):
     time.sleep(0.5)
     evidence["middle_click"] = book.selection()
     assert evidence["middle_click"] == NAMES[:3], evidence
+    evidence["middle_button_action"] = middle_button_action(book.lab.context)
+    if evidence["middle_button_action"] == AUTOSCROLL:
+        book.lab.screenshot("middle-click-autoscroll")
+        book.click(6)
+        time.sleep(0.5)
+        evidence["autoscroll_ended"] = book.selection()
+        assert evidence["autoscroll_ended"] == NAMES[:3], evidence
     book.click(4, modifiers=("Control_L",))
     wait_until(lambda: book.selection() == [*NAMES[:3], NAMES[4]], "a Ctrl+click adding Echo")
     evidence["unselected_in_add_mode"] = book.selection()
