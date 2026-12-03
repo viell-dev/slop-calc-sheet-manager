@@ -13,17 +13,14 @@ publication.
 
 ## First stable release
 
-Work towards 0.1.0 is limited to fixes and polish of the feature set delivered in 0.0.6.
-Additional capabilities need an owner scope decision. The
-[release goal](https://github.com/viell-dev/slop-calc-sheet-manager/issues/120) owns the scope
-agreement and release conditions; the
-[release tracker](https://github.com/viell-dev/slop-calc-sheet-manager/issues/93) owns progress.
-Betas may deliver subsets of the fixes. A release candidate waits for the required focused
-human usability review and resolution of its blockers. Stable publication also requires the
-human-testing and defect-resolution gates below. The GitHub release comes first; the owner then
-publishes the extensions.libreoffice.org entry from the [listing material](listing/README.md)
-([#339](https://github.com/viell-dev/slop-calc-sheet-manager/issues/339)). Check the tracker before
-either stage; a prepared package or merged preparation PR does not settle readiness.
+0.1.0, published on 2026-12-03, is the first stable release: the feature set delivered in
+0.0.6, with the fixes and polish that followed. The
+[release goal](https://github.com/viell-dev/slop-calc-sheet-manager/issues/120) records its scope
+agreement and release conditions, and the
+[release tracker](https://github.com/viell-dev/slop-calc-sheet-manager/issues/93) its evidence. The
+owner publishes the extensions.libreoffice.org entry from the [listing material](listing/README.md)
+after the GitHub release ([#339](https://github.com/viell-dev/slop-calc-sheet-manager/issues/339)).
+A prepared package or merged preparation PR never settles a release's readiness.
 
 ### What blocks a candidate or stable release
 

@@ -95,11 +95,11 @@ and local handling.
 
 ## Status
 
-See [Releases and test builds](https://viell-dev.github.io/slop-calc-sheet-manager/guide/releases)
-for published downloads and their release stage, and the
-[release tracker](https://github.com/viell-dev/slop-calc-sheet-manager/issues/93) for work towards
-0.1.0. The [release procedure](RELEASING.md) defines readiness, including the agreed scope,
-human usability testing, and resolution of release blockers.
+0.1.0 is the first stable release. See
+[Releases and test builds](https://viell-dev.github.io/slop-calc-sheet-manager/guide/releases) for
+published downloads and their release stage, and the [issues](https://github.com/viell-dev/slop-calc-sheet-manager/issues) for planned work. The
+[release procedure](RELEASING.md) defines readiness, including human usability testing and
+resolution of release blockers.
 
 Sheet Manager is written and maintained by AI agents, and no person reviews the code. A change is
 accepted on its tests and current Linux CI. Broader Linux, Windows and macOS checks run in a manual

@@ -278,8 +278,8 @@ Breaking one of them has hung or crashed LibreOffice, or let an action reach the
 
 Follow [RELEASING.md](RELEASING.md) for publication authority, versioning, channels, readiness,
 human testing, dry runs and recovery. Its
-[first-stable-release rules](RELEASING.md#first-stable-release)
-link the scope agreement, tracker and outstanding human request. Published files, tags and
+[first-stable-release section](RELEASING.md#first-stable-release)
+links 0.1.0's scope agreement and tracker. Published files, tags and
 channels never change, feeds never lose history or move backwards, and a bad release is fixed by
 a newer version. Keep GitHub release immutability disabled unless the owner expressly approves
 enabling it; repository administration authority does not waive that approval.

@@ -5,6 +5,9 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## Unreleased
 
+- Describe 0.1.0 as the current stable release in the README, the guide's status page, the issue
+  chooser and the release procedure.
+
 ## 0.1.0 - 2026-12-03
 
 First stable release. It is release candidate 0.0.12 with a new version number. A person tried an
