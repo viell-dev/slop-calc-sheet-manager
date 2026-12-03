@@ -14,7 +14,7 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 - Update development tools to Ruff 0.17.6, PyYAML 6.0.4 and types-PyYAML 6.0.12.20261122. These
   dependencies do not ship in the extension.
 
-## 0.0.12 - 2026-12-02
+## 0.0.12 - 2026-12-03
 
 Second release candidate for the stable release 0.1.0. It replaces 0.0.11, which could clear the
 selection when a range was corrected and after a drag, and after a drag could pick a sheet that was
