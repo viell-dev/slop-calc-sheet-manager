@@ -7,8 +7,8 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## 0.1.0 - 2026-12-04
 
-First stable release. It is release candidate 0.0.12 with a new version number. A person tried the
-previous candidate, 0.0.11, before this release
+First stable release. It is release candidate 0.0.12 with a new version number. A person tried an
+earlier release candidate before this release
 ([#337](https://github.com/viell-dev/slop-calc-sheet-manager/issues/337)); 0.0.12 changed only
 fixes within the same tasks. Requires LibreOffice 26.2.1 or later with Python support.
 LibreOffice's **Check for Updates** offers it to installed earlier builds. Read
