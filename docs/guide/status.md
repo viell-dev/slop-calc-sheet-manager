@@ -1,11 +1,11 @@
 # Status and plans
 
 The [release page](./releases.md) lists published builds and their stages; the notice above
-identifies the build this guide describes. Work towards 0.1.0 is limited to fixes and polish of
-the existing feature set. The [release tracker](https://github.com/viell-dev/slop-calc-sheet-manager/issues/93)
-owns progress, and the [release goal](https://github.com/viell-dev/slop-calc-sheet-manager/issues/120)
-owns the scope agreement and release conditions.
-A person must try a candidate before the stable release; the tracker links that request.
+identifies the build this guide describes. 0.1.0 is the first stable release, with the feature set
+below, as agreed in its [release goal](https://github.com/viell-dev/slop-calc-sheet-manager/issues/120).
+Requests for further capabilities are weighed one at a time in the
+[issues](https://github.com/viell-dev/slop-calc-sheet-manager/issues). A person tries a candidate again before substantial changes to the
+interface or main workflow are released as stable.
 
 ## What Sheet Manager includes
 
