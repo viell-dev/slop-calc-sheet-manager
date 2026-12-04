@@ -1638,6 +1638,7 @@ def test_a_single_click_under_another_programs_lock_stands_only_if_nothing_chang
 
     bind("_queue_selection")
     bind("_flush_selection")
+    bind("_write_can_wait")  # The release ended the press, whose write may wait (#359).
     book.locked = True
     release_on(owner, live, listener, "Bravo", clicks=1)
     assert owner._selection.names() == ["Bravo"]
