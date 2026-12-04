@@ -18,8 +18,9 @@ publication.
 [release goal](https://github.com/viell-dev/slop-calc-sheet-manager/issues/120) records its scope
 agreement and release conditions, and the
 [release tracker](https://github.com/viell-dev/slop-calc-sheet-manager/issues/93) its evidence. The
-owner publishes the extensions.libreoffice.org entry from the [listing material](listing/README.md)
-after the GitHub release ([#339](https://github.com/viell-dev/slop-calc-sheet-manager/issues/339)).
+owner submitted the extensions.libreoffice.org entry with 0.1.0 from the
+[listing material](listing/README.md)
+([#339](https://github.com/viell-dev/slop-calc-sheet-manager/issues/339)).
 A prepared package or merged preparation PR never settles a release's readiness.
 
 ### What blocks a candidate or stable release
@@ -280,6 +281,11 @@ After publication, the workflow calls **Pages**. Check the release's assets and 
 the Pages deployment, and both live feeds. Stable builds appear in both feeds. Alpha, beta, and
 rc builds appear only in the prerelease feed. Installed copies always point to the stable feed;
 installing a test build does not opt a user into future test builds.
+
+After a stable release, ask the owner in a `Needs: Owner` issue to add it to the
+extensions.libreoffice.org entry, with the values that
+[listing/README.md](listing/README.md#releases) describes. Nothing else waits for that step;
+installed copies update from the project's own feed.
 
 If a run fails after reserving its tag, do not delete or move it and do not rerun publication for
 that version. Inspect the tag's exact commit, the draft and its assets, and the successful routine

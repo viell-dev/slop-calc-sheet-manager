@@ -7,6 +7,8 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 - Describe 0.1.0 as the current stable release in the README, the guide's status page, the issue
   chooser and the release procedure.
+- Describe the extensions.libreoffice.org release form in the listing material, and add each stable
+  release to the directory entry after it is published.
 
 ## 0.1.0 - 2026-12-03
 
