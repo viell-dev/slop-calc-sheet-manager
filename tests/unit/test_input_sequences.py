@@ -17,8 +17,8 @@ the picks, what the tree shows and what a command moves must agree once everythi
 without a refusal they must be those of a list that never lags. Beyond these draws, the result can
 differ without one where the tree itself showed another selection for a moment, as after four
 clicks in flight, or a range press handled before a rebuild on a list that has no anchor; the list
-then shows what it picked. Assistive selections are not drawn: #323 and #334 record what they can
-still do within one pass of the event queue.
+then shows what it picked. Assistive selections are not drawn: #323 records what they can still do
+within one pass of the event queue.
 """
 
 import itertools

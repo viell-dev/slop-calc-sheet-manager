@@ -328,7 +328,8 @@ press's share covers a change made after it that fits within it.
 
 Pointer input. A left press picks at once and keeps the pressed sheet's handle. A plain press
 on a picked row keeps the other picks, so that they can be dragged together, unless toggles are
-held (Drags before the press's listener, below); its release in the
+held, and its gesture starts no drag if its listener found a change of the tree unaccounted
+(Drags before the press's listener, below); its release in the
 same row narrows the picks to that sheet, and only the release of a double click's second press
 activates it. Both act only on the pressed sheet, still in that row (#28). If a refresh during
 the press moved the sheet or showed another under its name, the release has no effect at all:
@@ -422,7 +423,13 @@ Nor does a drag start while a selection write is queued, when the intake takes n
 every change of the tree counted so far is accounted for, as by this press's own listener
 (#294): an earlier click's listener that ran between the press and the gesture left its pick in
 the record. A plain press handled while toggles are held picks its row alone, rather than keep
-other picks for a drag that the tree may not have shown when it handled the press. A press whose
+other picks for a drag that the tree may not have shown when it handled the press. One whose
+listener finds a change of the tree unaccounted keeps them, but its gesture starts no drag
+(`_Press.unshown`): the tree may have selected the pressed row alone, as after a selection made
+through accessibility replaced the picks, and the press's write then showed the others again for
+the drag to carry (#334). The listener cannot tell such a change from the click's own release,
+handled before it, after which a release over another row keeps the picks, as at human speed; a
+gesture comes before any release. A press whose
 listener fails, wherever the failure falls, is left undecided by the mouse listener's guard,
 outside the rows and voided (`press_failed`): its gesture starts nothing, rather than carry the
 picks that the guard's write shows over the press, and its release does nothing (#318). Neither
@@ -433,7 +440,10 @@ dragged the key's pick. The gesture reads only Python state for these rules. The
 press whose listener ran before the key's write; one after a refusal or a drop of picks, until
 its write's posted end; one after a Shift+click's listener and before its write, which leaves
 the Shift press's change unaccounted; and one from the second of two presses handled before the
-first one's listener ran, whose own change neither listener's share covers. A write that holds
+first one's listener ran, whose own change neither listener's share covers. A press on a picked
+row whose listener found a change unaccounted that left the picks shown, such as a row selected
+through accessibility elsewhere, or a Shift press's whose write VCL ran that listener ahead of,
+starts no drag where `main` dragged the picks. A write that holds
 nothing and lands between the press and the gesture, of a key that leaves the picks as the tree
 shows them, such as Ctrl+Home on the first row, Shift+End on the last or Shift+Up inside the
 picks, or of an earlier click, finds the press's change counted after the input it writes for,
@@ -443,8 +453,7 @@ range holds outlast such a write until a later write or take shows the picks and
 until then a drag between a later press's listener and its write is refused, and a plain press
 while toggles are held picks its row alone. Still as on `main`, a refresh that keeps the rows and
 writes the picks between an earlier click's listener and the gesture writes that click's pick
-over the press's row, and the drag carries it (#323); a plain press on a row still among the
-picks after an assistive selection replaced them keeps the others for its drag (#334); and an
+over the press's row, and the drag carries it (#323); and an
 earlier click's write that lands after a press that changed nothing, on a row a write had just
 shown selected, shows that click's pick over it, and the drag carries it (#335).
 

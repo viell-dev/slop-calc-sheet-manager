@@ -79,7 +79,8 @@ If Sheet Manager does not work in an environment where it is expected to, please
   ([#307](https://github.com/viell-dev/slop-calc-sheet-manager/issues/307)). A refresh, a typed letter
   or a drag within that moment can still use the earlier picks
   ([#323](https://github.com/viell-dev/slop-calc-sheet-manager/issues/323),
-  [#334](https://github.com/viell-dev/slop-calc-sheet-manager/issues/334)).
+  [#334](https://github.com/viell-dev/slop-calc-sheet-manager/issues/334)). In later builds,
+  <Unreleased /> such a drag does not start: drag again.
 - **Quick input.** <Unreleased since="0.0.11" /> A click, key or drag made before the list has handled
   the one before it, as while LibreOffice is busy, can be refused and clear the selection; repeat it.
   [Quick input](./use.md#when-the-list-clears-its-selection) lists the cases

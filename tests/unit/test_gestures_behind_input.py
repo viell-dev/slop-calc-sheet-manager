@@ -13,7 +13,9 @@ picks, and a drop moved them. No drag starts then.
   that the tree does not show yet hold toggles until that write (#288). While such a hold waits
   for its write, or for its posted end, no drag starts, as while presses are held (#295).
 - A plain press handled while toggles are held picks its row alone rather than keep the other
-  picks for a drag: the tree may not have shown them when it handled the press.
+  picks for a drag: the tree may not have shown them when it handled the press. One whose listener
+  finds a change of the tree unaccounted keeps them, but its gesture starts no drag, as after a
+  selection made through accessibility replaced the picks (#334).
 - While a write of the picks is pending, the intake takes nothing, so the gesture would carry the
   record: none starts unless every change of the tree counted so far is accounted for (#294), as
   after the listener of this press when it ran first.
