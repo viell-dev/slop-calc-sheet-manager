@@ -390,7 +390,8 @@ class SheetMenu:
         indices = sorted(order.index(name) for name in picked)
         if selected_tabs(self._context, self._controller) != indices:
             return tr("Calc could not select exactly these sheets.")
-        # Insert, Rename and single-target Tab Color act on the viewed sheet at confirmation.
+        # Insert, Rename and Tab Color act on the viewed sheet at confirmation, Tab Color on the
+        # whole group when there are several targets (#100, #212).
         if len(picked) == 1 and self._controller.getActiveSheet().getName() != picked[0]:
             return tr("Calc could not select exactly these sheets.")
         return ""
