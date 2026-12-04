@@ -66,10 +66,12 @@ def test_a_press_on_a_pick_writes_nothing_until_its_release() -> None:
     assert held_on_echo(owner) == []
     assert picks(owner) == NAMES == owner.tree.shown() and cursor(owner) == "Echo"
     assert owner.tree.cursor.label == "Alfa", "the tree's cursor moves at the release"
+    assert owner._range_start == row("Alfa"), "a range would start where the tree's cursor is"
     release(owner, row("Echo"))
     owner.run_queue()
     assert picks(owner) == ["Echo"] == owner.tree.shown()
     assert owner.tree.cursor.label == "Echo" and owner.notices == []
+    assert owner._range_start == row("Echo"), "the release's write moved the tree's cursor"
 
 
 def test_a_drag_from_a_pick_carries_every_pick_and_its_end_shows_the_cursor() -> None:
@@ -82,6 +84,7 @@ def test_a_drag_from_a_pick_carries_every_pick_and_its_end_shows_the_cursor() ->
     owner.run_queue()
     assert picks(owner) == NAMES == owner.tree.shown() and cursor(owner) == "Echo"
     assert owner.tree.cursor.label == "Echo" and owner.notices == []
+    assert owner._range_start == row("Echo"), "the drag's end moved the tree's cursor"
     key(owner, DOWN)
     assert picks(owner) == ["Foxtrot"] == owner.tree.shown()
 
@@ -144,6 +147,7 @@ def test_a_drag_before_its_press_listener_leaves_no_write_waiting(ended: str) ->
     assert not owner._write_waits, "a write waits for a release that the drag took"
     assert sorted(picks(owner)) == ["Bravo", "Delta"] == owner.tree.shown()
     assert cursor(owner) == "Delta" == owner.tree.cursor.label
+    assert owner._range_start == row("Delta"), "a range would start from Bravo in the tree"
     press(owner, row("Foxtrot"), modifiers=MOD1 | SHIFT)
     owner.run_queue()
     assert sorted(picks(owner)) == ["Bravo", "Delta", "Echo", "Foxtrot"] == owner.tree.shown()
