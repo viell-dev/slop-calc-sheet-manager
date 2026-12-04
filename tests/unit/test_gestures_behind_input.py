@@ -498,6 +498,62 @@ def test_a_drag_from_the_only_pick_after_an_assistive_selection_drags_it() -> No
     assert dragged == [["Alfa"]]
 
 
+def gesture_inside_the_listener(owner: Any, seam: str) -> None:
+    """Make the drag gesture run once inside the press listener's UNO calls, at `seam`: its claim
+    of the window, or the read of the first pick's retained handle while the selection chooses the
+    pressed row (`Selection.choose`), as `_Mouse._handle` allows."""
+    if seam == "claim":
+        claim = owner.claim_window
+
+        def claim_then_gesture() -> None:
+            claim()
+            owner.start_drag(object())
+
+        owner.claim_window = claim_then_gesture
+        return
+    token = owner._selection.picked[0].token
+    name = token.getName
+    fired: list[bool] = []
+
+    def gesture_then_name() -> str:
+        if owner._pointer_depth and not fired:
+            fired.append(True)
+            owner.start_drag(object())
+        return name()
+
+    token.getName = gesture_then_name
+
+
+@pytest.mark.parametrize("seam", ["claim", "choose"])
+def test_a_drag_inside_the_press_listener_carries_no_other_pick(seam: str) -> None:
+    """Alfa and Bravo picked; Hotel selected alone through accessibility; a press on Alfa, which
+    the tree selects alone, and its gesture inside the press's listener, before the listener
+    marks the press. The intake takes nothing inside a mouse listener, so the drag carried the
+    record, Alfa and Bravo. The change of the tree is unaccounted there: no drag starts."""
+    owner, dragged = clicked("Alfa")
+    queued_click(owner, row("Bravo"))
+    owner.run_queue()
+    owner.tree.assistive_only("Hotel")
+    native_press(owner, row("Alfa"))
+    gesture_inside_the_listener(owner, seam)
+    owner.run_queue()
+    assert dragged == [], "dragged Bravo, which the tree did not show selected"
+
+
+@pytest.mark.parametrize("seam", ["claim", "choose"])
+def test_a_drag_inside_the_press_listener_on_shown_picks_carries_them(seam: str) -> None:
+    """Control: Alfa and Bravo picked and shown, a press on Alfa, which changes nothing in the
+    tree, and its gesture inside the listener: nothing is unaccounted, and the drag carries both,
+    as one after the listener does."""
+    owner, dragged = clicked("Alfa")
+    queued_click(owner, row("Bravo"))
+    owner.run_queue()
+    native_press(owner, row("Alfa"))
+    gesture_inside_the_listener(owner, seam)
+    owner.run_queue()
+    assert dragged == [["Alfa", "Bravo"]]
+
+
 # Controls and costs.
 
 

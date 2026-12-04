@@ -1368,13 +1368,15 @@ def drag(owner: Any, row: int, cancel: bool = False) -> None:
     """A drag from the row at `row` with `bind_drag`'s `start_drag`, dropped in place, which takes
     the button's release, or cancelled with Esc, after which the release comes. The press's
     listener runs before the gesture, as at human speed. A drag that starts ends in posted work
-    (`_Source.dragDropEnd`)."""
+    (`_Source.dragDropEnd`); a gesture that starts none leaves the release to the tree, as Esc
+    does."""
     native_press(owner, row)
     owner.run_queue()
     owner.start_drag(object())
-    if owner._drag is not None:
+    started = owner._drag is not None
+    if started:
         owner.post(owner.end_drag, "ending a drag")
-    if cancel:
+    if cancel or not started:
         release(owner, row)
     owner.run_queue()
 

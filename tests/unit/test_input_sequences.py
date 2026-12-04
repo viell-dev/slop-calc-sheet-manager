@@ -133,6 +133,7 @@ class Gestures:
 
 
 def opened(rows: int) -> Any:
+    """A list of `rows` sheets, painted, whose drags `dragged` records (`bind_drag`)."""
     owner = sheet_list(Book([f"Sheet {row}" for row in range(rows)]))
     record_activations(owner)
     record_menus(owner)
@@ -143,7 +144,7 @@ def opened(rows: int) -> Any:
         owner._context_target = None  # As when the menu closes.
 
     owner._open_menu = open_menu
-    bind_drag(owner)
+    owner.dragged = bind_drag(owner)
     paint(owner)
     return owner
 
@@ -184,6 +185,7 @@ def settle(owner: Any) -> None:
 def check_settled(sequence: tuple[Input, ...], rows: int, lag: bool = False) -> None:
     owner, wanted = opened(rows), Gestures(rows)
     for step, (kind, at, modifiers) in enumerate(sequence):
+        drags = len(owner.dragged)
         give(owner, kind, at, modifiers, lag)
         settle(owner)
         wanted.give(kind, at, modifiers)
@@ -191,6 +193,8 @@ def check_settled(sequence: tuple[Input, ...], rows: int, lag: bool = False) -> 
         given = sequence[: step + 1]
         assert picks(owner) == names == owner.tree.shown(), given
         assert owner.notices == [], given
+        # A drag carries the picks it leaves, the pressed row's among them; no other input drags.
+        assert owner.dragged[drags:] == ([names] if kind in ("drag", "cancel") else []), given
 
 
 def test_every_pair_of_inputs_at_human_speed_picks_what_it_means() -> None:
