@@ -19,6 +19,9 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
   release to the directory entry after it is published.
 - Link Sheet Manager's entry in the LibreOffice Extensions directory, published with 0.1.0, from the
   README, the installation guide and the release list.
+- A drag from a picked sheet just after assistive technology changed the selection no longer
+  carries the other sheets picked before that change; it does not start, and you drag again
+  ([#334](https://github.com/viell-dev/slop-calc-sheet-manager/issues/334)).
 
 ## 0.1.0 - 2026-12-03
 

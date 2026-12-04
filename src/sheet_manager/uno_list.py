@@ -328,7 +328,8 @@ press's share covers a change made after it that fits within it.
 
 Pointer input. A left press picks at once and keeps the pressed sheet's handle. A plain press
 on a picked row keeps the other picks, so that they can be dragged together, unless toggles are
-held (Drags before the press's listener, below); its release in the
+held, and its gesture starts no drag if its listener found a change of the tree unaccounted and
+it kept other picks (Drags before the press's listener, below); its release in the
 same row narrows the picks to that sheet, and only the release of a double click's second press
 activates it. Both act only on the pressed sheet, still in that row (#28). If a refresh during
 the press moved the sheet or showed another under its name, the release has no effect at all:
@@ -421,8 +422,17 @@ left undone for a newer change of the tree (#307) leaves the press's selection t
 Nor does a drag start while a selection write is queued, when the intake takes nothing, unless
 every change of the tree counted so far is accounted for, as by this press's own listener
 (#294): an earlier click's listener that ran between the press and the gesture left its pick in
-the record. A plain press handled while toggles are held picks its row alone, rather than keep
-other picks for a drag that the tree may not have shown when it handled the press. A press whose
+the record. Nor does one start inside a mouse listener with a change unaccounted: the intake takes
+nothing there either, and that listener may not yet have decided or marked its press (#334). Its
+UNO calls may let other work run (`_Mouse._handle`), the gesture included, though no gesture is
+known to have run there natively. A plain press handled while toggles are held picks its row alone,
+rather than keep other picks for a drag that the tree may not have shown when it handled the press.
+One whose listener finds a change of the tree unaccounted keeps them, but its gesture starts no drag
+(`_Press.unshown`): the tree may have selected the pressed row alone, as after a selection made
+through accessibility replaced the picks, and the press's write then showed the others again for
+the drag to carry (#334). The listener cannot tell such a change from the click's own release,
+handled before it, after which a release over another row keeps the picks, as at human speed; a
+gesture comes before any release. A press whose
 listener fails, wherever the failure falls, is left undecided by the mouse listener's guard,
 outside the rows and voided (`press_failed`): its gesture starts nothing, rather than carry the
 picks that the guard's write shows over the press, and its release does nothing (#318). Neither
@@ -433,7 +443,10 @@ dragged the key's pick. The gesture reads only Python state for these rules. The
 press whose listener ran before the key's write; one after a refusal or a drop of picks, until
 its write's posted end; one after a Shift+click's listener and before its write, which leaves
 the Shift press's change unaccounted; and one from the second of two presses handled before the
-first one's listener ran, whose own change neither listener's share covers. A write that holds
+first one's listener ran, whose own change neither listener's share covers. A press on a picked
+row whose listener found a change unaccounted that left the picks shown, such as a row selected
+through accessibility elsewhere, or a Shift+click's change when VCL ran that listener ahead of the
+Shift+click's write, starts no drag where `main` dragged the picks. A write that holds
 nothing and lands between the press and the gesture, of a key that leaves the picks as the tree
 shows them, such as Ctrl+Home on the first row, Shift+End on the last or Shift+Up inside the
 picks, or of an earlier click, finds the press's change counted after the input it writes for,
@@ -443,8 +456,7 @@ range holds outlast such a write until a later write or take shows the picks and
 until then a drag between a later press's listener and its write is refused, and a plain press
 while toggles are held picks its row alone. Still as on `main`, a refresh that keeps the rows and
 writes the picks between an earlier click's listener and the gesture writes that click's pick
-over the press's row, and the drag carries it (#323); a plain press on a row still among the
-picks after an assistive selection replaced them keeps the others for its drag (#334); and an
+over the press's row, and the drag carries it (#323); and an
 earlier click's write that lands after a press that changed nothing, on a row a write had just
 shown selected, shows that click's pick over it, and the drag carries it (#335).
 
@@ -714,6 +726,9 @@ class _Press:
     generation: int  # The structure generation when the button went down.
     # The list dropped its picks while it was held, or its listener failed (`undecided`).
     voided: bool = False
+    # It kept other picks that the tree may not have shown when it handled the press: its gesture
+    # starts no drag (#334).
+    unshown: bool = False
     clicks: int = 1  # Native double-click count belongs to the press on some backends.
     # Its listener began during a drag, whose gesture came first and took its release (#359). The
     # listener was queued at the press, ahead of the drag's posted end (`_Source.dragDropEnd`).
@@ -3300,7 +3315,7 @@ class SheetList:
                 self._queue_selection()
             name = self.rows[row].name if row is not None else None
             handle = self._handles.get(name) if name is not None else None
-            self._press = _Press(
+            press = self._press = _Press(
                 row,
                 event.Modifiers,
                 name,
@@ -3414,6 +3429,17 @@ class SheetList:
                             # pointer: the release's listener then counts nothing newer, and the
                             # list does not read that row (#307).
                             read = False
+                            if self._selection.names() != [name] and self._press is press:
+                                # They may instead have come since the tree last showed the
+                                # picks, as when a selection made through accessibility replaced
+                                # them: the tree then selected this row alone, and the write shows
+                                # the other picks again, which a drag would carry though the user
+                                # did not see them selected at the press (#334). The listener
+                                # cannot tell which, so the press keeps the picks, and a release
+                                # over another row keeps them as at human speed. A gesture comes
+                                # before any release, so its drag does not start. Only this press's
+                                # own record is marked, not one voided or replaced since.
+                                self._press = replace(press, unshown=True)
                         if keys == MOD1 and (not own or overwritten):
                             # The tree does not show the row this listener toggled: hold
                             # toggles, Space included, until the write shows it (#288).
@@ -3818,15 +3844,22 @@ class SheetList:
                 # The press's listener decides the press. Once that write was left undone, for
                 # a newer change of the tree (#307), the intake takes the tree's selection.
                 return
-        if press is not None and press.voided:
+        if press is not None and (press.voided or press.unshown):
             # The press's listener failed before it decided the press, whose native selection the
-            # list has no record of (#318), or the list dropped every pick while it was held.
+            # list has no record of (#318), or the list dropped every pick while it was held. Or
+            # the press kept other picks that the tree may not have shown when it handled the
+            # press (#334).
             return
-        if self._selection_write_pending and self._unowned != self._accounted:
+        if (self._selection_write_pending or self._pointer_depth) and (
+            self._unowned != self._accounted
+        ):
             # The intake takes nothing while a write is pending, so the drag would carry the
             # record of the picks, which lacks a change of the tree that no listener has taken:
             # this press's own, whose listener has not run, as behind an earlier click's listener
-            # or a key's queued write (#304, #294).
+            # or a key's queued write (#304, #294). Nor does it inside a mouse listener, whose UNO
+            # calls may let other work run (`_Mouse._handle`), as they would this gesture: the
+            # listener has not yet decided its press, which may keep picks that the tree stopped
+            # showing, before it marks them (#334).
             return
         # Not `check()`: VCL fires the gesture without the solar mutex, which the check's update
         # needs. The drop's posted `_move` checks before anything moves (#284).
