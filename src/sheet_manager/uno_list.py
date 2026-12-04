@@ -476,8 +476,10 @@ press is held, its queued write waits, as long as the tree shows exactly the pic
 counted is accounted for (`_write_can_wait`): its release's write, the end of its drag
 (`end_drag`) or any other write of the picks shows the cursor, as VCL's own tree moves it only at
 the release. Until then the tree's cursor stays on its row, where `_range_start` still has it.
-Any other write made while the button is held, a refresh's or a key's, is made at once. A drag
-made while LibreOffice is busy with other work can still be lost on gtk3 (#381).
+Any other write made while the button is held, a refresh's or a key's, is made at once, and so is
+the write of a press whose listener runs only during its drag, after the gesture: no release of
+it comes, and the drag's end may come first. A drag made while LibreOffice is busy with other work
+can still be lost on gtk3 (#381).
 
 Activation. A double click or Enter makes the sheet Calc's only selected tab and reads that back,
 because `setActiveSheet` keeps an existing group when the sheet belongs to it. Activation reads
@@ -713,6 +715,9 @@ class _Press:
     # The list dropped its picks while it was held, or its listener failed (`undecided`).
     voided: bool = False
     clicks: int = 1  # Native double-click count belongs to the press on some backends.
+    # Its listener ran during a drag, whose gesture came first and took its release (#359). The
+    # listener was queued at the press, ahead of the drag's posted end (`_Source.dragDropEnd`).
+    in_drag: bool = False
 
     @classmethod
     def undecided(cls, event, generation: int) -> "_Press":
@@ -2576,13 +2581,17 @@ class SheetList:
         the record is the picks. Nothing else waits for this write: no hold, no scroll, no change
         that an input left unclaimed or that the list reads otherwise (`_Intake.CHANGES`). The
         release writes in any case, also after a gesture that started no drag (`_drag_release`),
-        and so does the end of a drag, which takes the release (`end_drag`). Only Python state is
-        read, so that the main thread is free at once for the gesture.
+        and so does the end of a drag, which takes the release (`end_drag`). A press whose
+        listener ran only during its drag, after the gesture, as while LibreOffice is busy (#295),
+        has no release to come, and the drag's end may already have run: its write is made at once
+        (`in_drag`). Only Python state is read, so that the main thread is free at once for the
+        gesture.
         """
         press, cursor = self._press, self._selection.cursor
         if (
             press is None
             or press.voided
+            or press.in_drag
             or press.name is None
             or press.modifiers & (SHIFT | MOD1)
             or cursor is None
@@ -3295,6 +3304,7 @@ class SheetList:
                 handle,
                 self._monitor.generation,
                 clicks=event.ClickCount,
+                in_drag=self._drag is not None,
             )
             if name is not None:
                 keys = event.Modifiers & (SHIFT | MOD1)

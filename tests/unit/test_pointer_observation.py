@@ -34,6 +34,7 @@ def native_picks() -> tuple[Any, Any, list[Callable[[], None]]]:
         _proven=0,
         _monitor=SimpleNamespace(generation=0, events=StructureEvents()),
         _press=None,
+        _drag=None,  # No drag runs as the press is decided (#359).
         _pointer_depth=0,
         _context_target=None,
         _menu_context=False,
