@@ -185,6 +185,8 @@ def check_context_tab_color(book, *, gtk3=False):
         viewed, tabs, picked = state()
         assert viewed in targets and tabs == targets and picked == picks, state()
         assert colors() == before and book.undo_titles() == history
+        prior_rows = view.root(book.tree)
+        assert prior_rows is not None
         book.lab.screenshot(f"tab-color-{case}-dialog")
         # The GTK dialog starts one tab stop further from the palette than VCL's dialog.
         for _ in range(2 if gtk3 else 1):
@@ -198,6 +200,9 @@ def check_context_tab_color(book, *, gtk3=False):
         after = colors()
         color = after[targets[0]]
         assert color >= 0 and after == before | dict.fromkeys(targets, color), (before, after)
+        wait_until(
+            lambda: view.root(book.tree) not in (None, prior_rows), "the list to show the colors"
+        )
         assert state() == (viewed, targets, picks)
         titles = book.undo_titles()
         assert len(titles) == len(history) + 1 and titles[1:] == history, titles
