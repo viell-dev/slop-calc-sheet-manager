@@ -17,7 +17,9 @@ Download an available `.oxt` package from
 [Releases and test builds](https://viell-dev.github.io/slop-calc-sheet-manager/guide/releases), open it in
 LibreOffice, and follow Tools ▸ Extension Manager's installation prompts. Restart LibreOffice if
 asked, then open a Calc workbook and select the Sheet Manager deck in the sidebar. Each release
-also includes an `.oxt.sha256` file for checking the download's SHA-256 hash.
+also includes an `.oxt.sha256` file for checking the download's SHA-256 hash. Stable releases are
+also listed in the
+[LibreOffice Extensions directory](https://extensions.libreoffice.org/en/extensions/show/99764).
 
 GitHub marks test builds **Pre-release**; download later test builds manually. LibreOffice's
 Extension Manager checks
