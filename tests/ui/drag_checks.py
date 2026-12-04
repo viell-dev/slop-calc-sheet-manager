@@ -157,8 +157,9 @@ def check_quick_short_drag_of_many_picks(lab):
     row took a selection call for every pick, about 0.1 s for 850 picks, and the release then
     picked the pressed row alone. The pointer moves as a hand's short drag does: 3 pixels every
     20 ms to 12 pixels below the press, then back into the row, at once or after 0.6 s held
-    still there, and the release follows 0.4 s later. The tree's listener heard the release
-    only if no drag took it.
+    still there, and the release follows 0.4 s later. Every sheet is picked already, so the
+    picks, the order and Undo stay as they were also when no input reaches the tree. The tree's
+    listeners must therefore hear the press and not its release, which only a drag takes.
     """
     names = [f"Sheet {number}" for number in range(1, 1001)]
     book = Workbook(lab, "synthetic thousand sheets", names, stored=False)
@@ -183,6 +184,7 @@ def check_quick_short_drag_of_many_picks(lab):
             time.sleep(0.4)
             book.pointer.release()
             time.sleep(1.5)
+            view.on_main_thread(book.lab.context, lambda: None)  # Queued listeners have run.
             picked = book.selection()
             case = evidence[f"pause_{pause}"] = {
                 "picks_kept": len(picked),
@@ -192,6 +194,7 @@ def check_quick_short_drag_of_many_picks(lab):
             }
             assert picked == names and case["order_unchanged"], evidence
             assert not case["undo_added"], evidence
+            assert [kind for kind, _ in probe.heard[heard:]] == ["pressed"], evidence
     finally:
         book.tree.removeMouseListener(probe)
         book.close()
