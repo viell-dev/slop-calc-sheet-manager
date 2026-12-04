@@ -328,7 +328,7 @@ class Walk:
             step["new"] = new
             book.document.getSheets().getByIndex(step["row"]).setName(new)
             model.rename(step["row"], new)
-            time.sleep(0.3)
+            time.sleep(0.3)  # A person's pause; `settle` then waits for the new name's row.
         elif kind == "wheel":
             first = book.first_visible()
             rows = max(1, self.tree.getOutputSize().Height // max(1, self.rect(0).Height))
@@ -365,11 +365,13 @@ class Walk:
         try:
             pointer.glide(start, started)
             pointer.glide(started, end)
-            time.sleep(0.4)
+            time.sleep(0.4)  # A hand's pause over the target, so the list has seen the move.
             if step["how"] == "cancel":
                 self.lab.input.tap("Escape", pause=0.3)
         finally:
             pointer.release()
+        # `settle` returns once the state matches, at once for a drag that should change nothing,
+        # so the release's own work runs first.
         time.sleep(1.0)
         model.press_drag(source)
         if step["how"] != "cancel":
@@ -383,6 +385,7 @@ class Walk:
         buttons = view.move_buttons(book.panel)
         control = buttons[step["action"].capitalize()]
         expected = bool(model.picked) and model.target(step["action"]) != model.order
+        # The buttons follow the picks in posted work; judge them once that has had its time.
         deadline = time.monotonic() + 3
         while bool(control.isEnabled()) != expected and time.monotonic() < deadline:
             time.sleep(0.1)
