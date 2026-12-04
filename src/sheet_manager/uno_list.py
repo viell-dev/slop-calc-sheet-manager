@@ -463,6 +463,22 @@ picks over it. A change made by someone else between that click's press and rele
 too. When VCL handles both before the press's listener runs, as while LibreOffice is busy, the press
 finds the release's change besides its own, and a Ctrl or Ctrl+Shift press is refused.
 
+A held press's write (#359). A plain press on a picked row keeps the picks, and the engine leaves
+the tree as it was until the release (`WAIT_UPEVT`): the tree already shows every pick, and only
+its cursor is elsewhere. Writing the picks and the cursor then takes a selection call for each
+pick, about 0.1 s for 850 picks, and on gtk3 a quick drag from the press is lost while it runs.
+LibreOffice asks GDK for motion hints there: GDK delivers one motion event per hint and drops the
+rest, and LibreOffice reads that event's own position and only then asks for the next one
+(`GtkSalFrame::signalMotion`; read in 26.8.3.1 and GTK 3.24.49, measured on gtk3 with Xvfb). A
+pointer that passes VCL's 8-pixel drag threshold while the main thread is busy, then stops or comes
+back within it, makes no gesture, and the release selects the pressed row alone. So while such a
+press is held, its queued write waits, as long as the tree shows exactly the picks and every change
+counted is accounted for (`_write_can_wait`): its release's write, the end of its drag
+(`end_drag`) or any other write of the picks shows the cursor, as VCL's own tree moves it only at
+the release. Until then the tree's cursor stays on its row, where `_range_start` still has it.
+Any other write made while the button is held, a refresh's or a key's, is made at once. A drag
+made while LibreOffice is busy with other work can still be lost on gtk3 (#381).
+
 Activation. A double click or Enter makes the sheet Calc's only selected tab and reads that back,
 because `setActiveSheet` keeps an existing group when the sheet belongs to it. Activation reads
 the handle's current name and visibility first, because Calc sends the activation of a hidden
@@ -1246,6 +1262,7 @@ class SheetList:
         self._follow_input: int | None = None
         self._activating = False  # The list's own setActiveSheet call is running.
         self._press: _Press | None = None
+        self._write_waits = False  # A held press left its write for its release or drag (#359).
         self._pointer_depth = 0
         self._selection_write_pending = False
         self._selection_scroll = False
@@ -2120,8 +2137,10 @@ class SheetList:
         writes, which also covers the clear (#315).
 
         Its own selection changes are not counted, and a complete write accounts for the changes
-        counted before it began (`_OwnWrites`, #294).
+        counted before it began (`_OwnWrites`, #294). It makes a write a held press left waiting
+        (`_write_can_wait`, #359).
         """
+        self._write_waits = False
         names = self.names()
         cursor = self._selection.cursor
         if cursor is None or cursor.name not in names:
@@ -2518,7 +2537,8 @@ class SheetList:
         """The queued write of a click's, key's or refusal's picks (`_queue_selection`).
 
         It does not show the picks over a change the tree shows that is newer than the input
-        (`_overtaken`, #307).
+        (`_overtaken`, #307), and leaves a held press's write for its release or drag
+        (`_write_can_wait`, #359).
         """
         if self._disposed:
             return  # Queued by a click or key; the tree is closed, the monitor maybe too (#285).
@@ -2528,6 +2548,8 @@ class SheetList:
         try:
             if self._monitor.check() != self._proven:
                 self.refresh()
+            elif self._write_can_wait():
+                self._write_waits = True
             else:
                 # The cursor keeps its row until the refresh, also when its sheet was renamed:
                 # the tree shows it where the next key moves from (#314).
@@ -2543,6 +2565,39 @@ class SheetList:
         finally:
             self._selection_write_pending = False
             self._selection_scroll = False
+
+    def _write_can_wait(self) -> bool:
+        """Whether the queued write is a held plain press's on a pick that the tree shows with
+        every other pick already, and can wait for the press's release or drag (#359).
+
+        The press kept the picks and moved the list's cursor to its row, and VCL's engine left
+        the tree as it was until the release (`WAIT_UPEVT`). The tree shows the record while no
+        change the list did not make has been counted since it last showed it (`_shown_at`), and
+        the record is the picks. Nothing else waits for this write: no hold, no scroll, no change
+        that an input left unclaimed or that the list reads otherwise (`_Intake.CHANGES`). The
+        release writes in any case, also after a gesture that started no drag (`_drag_release`),
+        and so does the end of a drag, which takes the release (`end_drag`). Only Python state is
+        read, so that the main thread is free at once for the gesture.
+        """
+        press, cursor = self._press, self._selection.cursor
+        if (
+            press is None
+            or press.voided
+            or press.name is None
+            or press.modifiers & (SHIFT | MOD1)
+            or cursor is None
+            or cursor.name != press.name
+            or self._selection_scroll
+            or self._toggles_held is not None
+            or self._ranges_held is not None
+            or self._unclaimed
+            or self._intake is not _Intake.CHANGES
+            or not self._accounted == self._shown_at == self._unowned
+        ):
+            return False
+        wanted = {ref.name for ref in self._selection.picked}
+        shown = tuple(name for name in self.names() if name in wanted)
+        return press.name in wanted and self._shown == shown
 
     def _overtaken(self) -> bool:
         """Whether the queued write must leave the tree as it is, because it may show a change
@@ -3816,6 +3871,10 @@ class SheetList:
     def end_drag(self) -> None:
         self._drag = None
         self.clear_drag_feedback()
+        if self._write_waits:
+            # The drag took the release, whose write the press's waited for (#359). A drop that
+            # moved sheets has written them already.
+            self._queue_selection()
 
     def _drop_refused(self) -> None:
         """A sheet may have been inserted or deleted during the drag: its handles prove nothing."""

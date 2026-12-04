@@ -2,14 +2,14 @@
 
 `drag` presses on a row, glides 12 pixels down and then to a fraction of the target row, and
 releases, all with real pointer input. A drop is one undo step that keeps the view and the picks;
-a drop in place or a cancelled drag changes nothing. The list scrolls while a drag is held at its
-bottom edge, and with the wheel.
+a drop in place or a cancelled drag changes nothing, also a quick, short one of a thousand picks.
+The list scrolls while a drag is held at its bottom edge, and with the wheel.
 """
 
 import time
 
 import sheet_list_view as view
-from workbook import MOVES, NAMES, wait_until
+from workbook import MOVES, NAMES, PressProbe, Workbook, wait_until
 from xinput import RIGHT
 
 from sheet_manager.reorder import Sheet, target_order
@@ -144,6 +144,57 @@ def check_clicks_after_a_drag(book):
                 book.document.getUndoManager().undo()
             wait_until(lambda b=before: view.names(book.tree) == b, f"{case}: the order restored")
             time.sleep(0.6)
+    return evidence
+
+
+def check_quick_short_drag_of_many_picks(lab):
+    """A quick, short drag of a thousand picks, dropped on its own row, keeps them all (#359).
+
+    On gtk3, LibreOffice asks GDK for motion hints, and a busy main thread there loses a drag:
+    GDK delivers one motion event per hint, which LibreOffice reads at its own position, so a
+    pointer that passes VCL's 8-pixel drag threshold while LibreOffice is busy, then stops or
+    comes back within it, makes no gesture. The list's write after a plain press on a picked
+    row took a selection call for every pick, about 0.1 s for 850 picks, and the release then
+    picked the pressed row alone. The pointer moves as a hand's short drag does: 3 pixels every
+    20 ms to 12 pixels below the press, then back into the row, at once or after 0.6 s held
+    still there, and the release follows 0.4 s later. The tree's listener heard the release
+    only if no drag took it.
+    """
+    names = [f"Sheet {number}" for number in range(1, 1001)]
+    book = Workbook(lab, "synthetic thousand sheets", names, stored=False)
+    probe = PressProbe()
+    book.tree.addMouseListener(probe)
+    evidence: dict[str, object] = {"sheets": len(names)}
+    try:
+        for pause in (0.0, 0.6):
+            book.click(0)
+            book.lab.input.tap("a", ("Control_L",), pause=0.6)
+            wait_until(lambda: book.selection() == names, "every sheet picked", timeout=30)
+            undo_before = book.undo_titles()
+            time.sleep(1.0)
+            start, end = book.point(4), book.point(4, 0.75)
+            near = (start[0], start[1] + 12)
+            heard = len(probe.heard)
+            pressed = time.monotonic()
+            book.pointer.press(*start)
+            book.pointer.glide(start, near)
+            time.sleep(pause)
+            book.pointer.glide(near, end)
+            time.sleep(0.4)
+            book.pointer.release()
+            time.sleep(1.5)
+            picked = book.selection()
+            case = evidence[f"pause_{pause}"] = {
+                "picks_kept": len(picked),
+                "heard": [(kind, round(at - pressed, 3)) for kind, at in probe.heard[heard:]],
+                "order_unchanged": book.order() == names,
+                "undo_added": book.undo_titles()[: len(book.undo_titles()) - len(undo_before)],
+            }
+            assert picked == names and case["order_unchanged"], evidence
+            assert not case["undo_added"], evidence
+    finally:
+        book.tree.removeMouseListener(probe)
+        book.close()
     return evidence
 
 

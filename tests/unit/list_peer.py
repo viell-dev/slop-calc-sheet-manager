@@ -177,6 +177,7 @@ METHODS = (
     "queue_input",
     "_queue_selection",
     "_flush_selection",
+    "_write_can_wait",  # From #359 on.
     "_overtaken",  # From #307 on, as are the next three.
     "_read_tree",
     "_take_overtaken",
@@ -192,6 +193,8 @@ METHODS = (
     "mouse_released",
     "press_failed",  # From #318 on.
     "_pressed_sheet_in_place",
+    "end_drag",
+    "clear_drag_feedback",
     "follow_tabs",
 )
 
@@ -1018,6 +1021,9 @@ def sheet_list(book: Book, source: str = SOURCE) -> Any:
         _ranges_held=None,
         _range_start=None,
         _drag_release=False,
+        _drag=None,
+        _gap=None,
+        _scroll=0,
         _ranges_release=None,
         _deferred=None,
         _unowned=0,
@@ -1040,6 +1046,7 @@ def sheet_list(book: Book, source: str = SOURCE) -> Any:
         _selection=Selection(_current),
         _user_picks=False,
         _press=None,
+        _write_waits=False,
         _pointer_depth=0,
         _selection_write_pending=False,
         _selection_scroll=False,
@@ -1360,11 +1367,13 @@ def native_press(owner: Any, row: int) -> None:
 def drag(owner: Any, row: int, cancel: bool = False) -> None:
     """A drag from the row at `row` with `bind_drag`'s `start_drag`, dropped in place, which takes
     the button's release, or cancelled with Esc, after which the release comes. The press's
-    listener runs before the gesture, as at human speed."""
+    listener runs before the gesture, as at human speed. A drag that starts ends in posted work
+    (`_Source.dragDropEnd`)."""
     native_press(owner, row)
     owner.run_queue()
     owner.start_drag(object())
-    owner._drag = None  # `end_drag`, when the drag ends.
+    if owner._drag is not None:
+        owner.post(owner.end_drag, "ending a drag")
     if cancel:
         release(owner, row)
     owner.run_queue()

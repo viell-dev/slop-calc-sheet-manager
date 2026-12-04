@@ -708,18 +708,22 @@ def test_an_accepted_release_over_another_row_still_shows_its_pick() -> None:
 
 
 def test_a_failed_repeat_with_nothing_else_counted_keeps_the_record() -> None:
-    """Control: Foxtrot pressed again, which changes nothing in the tree. With nothing counted
-    since the tree showed Foxtrot, the press's write keeps the record, so a failure at its first
-    call leaves Foxtrot shown and picked, as before."""
+    """Control: Foxtrot pressed again, which changes nothing in the tree, and dragged, dropped in
+    place. The press's write waits for the drag's end (#359). With nothing counted since the tree
+    showed Foxtrot, that write keeps the record, so a failure at its first call leaves Foxtrot
+    shown and picked, as before."""
     owner = fresh()
+    dragged = bind_drag(owner)
     click(owner, row("Foxtrot"))
-    owner.faults.fail("getModel")
     press(owner, row("Foxtrot"))
     owner.run_queue()
+    owner.faults.fail("getModel")
+    owner.start_drag(object())
+    owner.post(owner.end_drag, "ending a drag")
+    owner.run_queue()
+    assert dragged == [["Foxtrot"]]
     assert owner.faults.failed == ["getModel"]
     assert owner._shown == ("Foxtrot",)
-    release(owner, row("Foxtrot"))
-    owner.run_queue()
     assert move_to_top(owner) == ["Foxtrot"] and owner.notices == []
 
 

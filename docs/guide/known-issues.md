@@ -90,8 +90,12 @@ If Sheet Manager does not work in an environment where it is expected to, please
 - **A quick short drag of many sheets on gtk3.** With several hundred sheets picked and
   LibreOffice's gtk3 interface, a drag that comes back to the row where it began within about a
   tenth of a second can act as a click on that row: only its sheet stays picked, and nothing moves.
-  Pick the sheets again. To abandon a drag, press Esc before you release the button
-  ([#359](https://github.com/viell-dev/slop-calc-sheet-manager/issues/359)).
+  Pick the sheets again. To abandon a drag, press Esc before you release the button. Later builds
+  keep such a drag, <Unreleased /> since the list no longer keeps LibreOffice busy at the press
+  ([#359](https://github.com/viell-dev/slop-calc-sheet-manager/issues/359)). With gtk3, a short
+  drag made while LibreOffice is busy with other work can still act as a click, because of how
+  LibreOffice reads the pointer there
+  ([#381](https://github.com/viell-dev/slop-calc-sheet-manager/issues/381)).
 - **Correcting a range in 0.0.11.** After a range made with Shift, a Shift+click further in, or on
   the other side of its start, clears the selection, with the notice. Click again. Later builds
   pick the corrected range, <Unreleased since="0.0.12" /> as 0.0.10 does

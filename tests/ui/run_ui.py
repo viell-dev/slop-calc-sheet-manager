@@ -34,6 +34,7 @@ from drag_checks import (  # noqa: E402
     check_clicks_after_a_drag,
     check_drag_two_sheets,
     check_drop_in_place_and_escape,
+    check_quick_short_drag_of_many_picks,
     check_wheel,
 )
 from focus_checks import (  # noqa: E402
@@ -198,6 +199,7 @@ def run_checks(lab, output, only=(), *, gtk3=False):
         ("click_hidden_before_refresh", lambda: check_click_hidden_before_refresh(book)),
         ("newer_selection_kept", lambda: check_newer_selection_kept(book)),
         ("other_document", lambda: check_other_document(lab, book)),
+        ("quick_short_drag_of_many_picks", lambda: check_quick_short_drag_of_many_picks(lab)),
         ("row_paint_long_names", lambda: check_row_paint_long_names(lab)),
     ]
     results = run_named(lab, book, output, checks, only)
