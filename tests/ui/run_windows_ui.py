@@ -55,6 +55,7 @@ from menu_checks import (  # noqa: E402
     check_context_insert_targets_row,
     check_context_preserves_view_and_picks,
     check_context_rename_targets_row,
+    check_context_tab_color,
     check_menu_keyboard,
     check_menu_right_click,
 )
@@ -216,6 +217,7 @@ def checks_for(lab, book):
         ("menu_right_click", lambda: check_menu_right_click(book)),
         ("menu_keyboard", lambda: check_menu_keyboard(book)),
         ("context_rename_targets_row", lambda: check_context_rename_targets_row(book)),
+        ("context_tab_color", lambda: check_context_tab_color(book)),
         ("context_insert_targets_row", lambda: check_context_insert_targets_row(book)),
         (
             "hide_undo_after_other_document",

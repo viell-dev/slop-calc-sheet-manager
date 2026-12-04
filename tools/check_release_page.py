@@ -82,7 +82,7 @@ FIRST_PUBLISHED = {
     ),
     "0.0.5": (
         "This explanation appears within the panel",
-        "The menu offers four of Calc's sheet commands",
+        "The menu offers these Calc sheet commands",
     ),
     "0.0.6": ("When the menu targets two or more sheets",),
     "0.0.8": ("Undo and Redo of a move the list made",),
