@@ -22,7 +22,7 @@ from run import wait_for
 from xinput import Pointer
 
 from sheet_manager.uno_calc import select_tabs
-from sheet_manager.uno_menu import DELETE, HIDE, INSERT, MOVE_IDS, RENAME, RENAME_SHEETS
+from sheet_manager.uno_menu import DELETE, HIDE, INSERT, MOVE_IDS, RENAME, RENAME_SHEETS, TAB_COLOR
 
 NATO = [
     "Alfa",
@@ -59,6 +59,7 @@ ENTRY_NAMES = {
     RENAME: "rename",
     RENAME_SHEETS: "rename-sheets",
     HIDE: "hide",
+    TAB_COLOR: "tab-color",
 }
 MOVES = {action: item for item, action in MOVE_IDS.items()}
 

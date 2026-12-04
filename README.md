@@ -49,9 +49,9 @@ separately from the list's own picks. It includes:
 - drag and drop of one or more selected sheets, with an insertion line and scrolling near the
   edges;
 - top buttons and context-menu actions to move sheets to the top, up, down, or to the bottom;
-- Calc's Insert, Delete, Rename and Hide sheet commands in the list's context menu, acting on
-  exactly the right-clicked row or the picked sheets without changing the list's picks; Calc's
-  sheet tabs keep their full menu;
+- Calc's Insert, Delete, Rename, Hide and Tab Color (unreleased) in the list's context menu,
+  acting on exactly the right-clicked row or the picked sheets without changing the list's picks.
+  Calc's sheet tabs keep their full menu;
 - renaming several sheets in one dialog, with find and replace and every new name checked before
   anything changes;
 - complete keyboard operation;

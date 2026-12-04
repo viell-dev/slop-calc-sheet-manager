@@ -29,8 +29,10 @@ interface or main workflow are released as stable.
   commands on exactly its targets. Insert, Delete and Rename leave Calc on the command's targets.
   <Unreleased since="0.0.10" /> After Hide, Sheet Manager restores the previous viewed sheet and
   the still-visible members of its tab group when it can verify them. If Hide hid the viewed
-  sheet, Calc chooses another visible sheet. Calc's sheet tabs keep their full menu, and the
-  list menu links to online help.
+  sheet, Calc chooses another visible sheet. <Unreleased /> Tab Color sets the colour of the
+  targeted sheets with Calc's dialog and, like Insert, Delete and Rename, leaves Calc on its
+  targets, grouped when there are several. Calc's sheet tabs keep their full menu, and the list
+  menu links to online help.
 - **Batch rename.** <Unreleased since="0.0.6" /> Rename two or more picked sheets in one dialog:
   literal Find and Replace All across the new names, individual corrections, and every problem shown
   before anything changes. The renames are one undo step, and the sheets stay picked under their new
