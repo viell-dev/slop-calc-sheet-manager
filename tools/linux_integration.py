@@ -6,8 +6,10 @@
 # `ci/install-windows.ps1`, is only for disposable CI runners; developer machines use their
 # existing installation.
 # Writable artifact mounts require direct UID/GID mapping. Runs that copy their results out of the
-# stopped container instead (`run_copying_results`: the ordinary-use measurement and the live
-# update check) also work with rootless or remapped Docker.
+# container instead (`run_copying_results`: the ordinary-use measurement and the live update
+# check) also work with rootless or remapped Docker, as long as the container's user can read
+# their read-only mounts: there it is a subordinate host UID, which reads only what other users
+# may read.
 
 import argparse
 import hashlib
@@ -48,18 +50,49 @@ def run_copying_results(create: list[str], results: str, output: Path) -> None:
     """Run a `docker create` command, copy the container's `results` to `output`, remove it.
 
     Copying out needs no writable bind mount, so it also works with rootless or remapped Docker.
-    The results are copied after a failed run too; the run's failure is raised afterwards.
+    The results are copied after a failed run too; the run's failure is raised afterwards. An
+    interrupted run, as by Ctrl+C, keeps what the container has written so far: the copy is
+    attempted on the way out, from the container even while it still runs, and the interruption
+    is raised as it came.
     """
     created = subprocess.run(create, check=True, stdout=subprocess.PIPE, text=True)
     container = created.stdout.strip()
+    copy = ["docker", "cp", f"{container}:{results}/.", str(output)]
+    ended = False
     try:
         started = subprocess.run(["docker", "start", "--attach", container], check=False)
-        subprocess.run(["docker", "cp", f"{container}:{results}/.", str(output)], check=True)
-        started.check_returncode()
+        ended = True
+        subprocess.run(copy, check=True)
     finally:
+        if not ended:
+            subprocess.run(copy, check=False)
         subprocess.run(
             ["docker", "rm", "--force", container], check=False, stdout=subprocess.DEVNULL
         )
+    started.check_returncode()
+
+
+def measure_ordinary_use(options: list[str], image: str, results: Path) -> None:
+    """Run the ordinary-use walk in a container created with `options`; copy its results out.
+
+    Ends with a short message naming the results when a case fails or the run does not finish.
+    """
+    output = Path(tempfile.mkdtemp(prefix="ordinary-use-", dir=results))
+    print(f"Ordinary-use results: {output}", flush=True)
+    inside = "/tmp/sheet-manager-results"
+    create = ["docker", "create", *options, "--env", f"SHEET_MANAGER_LAB_RESULTS={inside}"]
+    try:
+        run_copying_results([*create, image, "--ordinary-use"], inside, output)
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(
+            f"The ordinary-use walk failed (exit status {error.returncode}). Triage "
+            f"{output / 'walk-results.json'} and each case's evidence in {output}."
+        ) from None
+    print(f"The ordinary-use walk passed. Results: {output}", flush=True)
+
+
+def read_only(source: Path, target: str) -> list[str]:
+    return ["--mount", f"type=bind,source={source},target={target},readonly"]
 
 
 def lab_image(lane: str, skip_build: bool, uid: int, gid: int) -> str:
@@ -147,42 +180,28 @@ def main() -> None:
     else:
         uid, gid = 1000, 1000
     if not arguments.ordinary_use:
+        # Only a writable results mount needs direct UID/GID mapping.
         require_supported_docker()
     image = lab_image(arguments.lane, arguments.skip_build, uid, gid)
     package = build(ROOT / "dist")
     output = ROOT / "test-results" / arguments.lane
     output.mkdir(parents=True, exist_ok=True)
-    if arguments.ordinary_use:
-        output = Path(tempfile.mkdtemp(prefix="ordinary-use-", dir=output))
-        print(f"Ordinary-use results: {output}", flush=True)
     # Docker Desktop and Linux both accept these argument-array mounts; no shell quoting.
     # xvfb-run waits for a readiness signal; keep its shell away from PID 1's signal semantics.
-    command = ["docker", "create"] if arguments.ordinary_use else ["docker", "run", "--rm"]
-    command.extend(["--init", "--network", "none", "--shm-size", "512m"])
-    if os.name == "posix" and not arguments.ordinary_use:
-        command.extend(["--user", f"{uid}:{gid}"])
-    command.extend(["--env", "HOME=/tmp/sheet-manager-home"])
+    options = ["--init", "--network", "none", "--shm-size", "512m"]
+    if os.name == "posix":
+        options.extend(["--user", f"{uid}:{gid}"])
+    options.extend(["--env", "HOME=/tmp/sheet-manager-home"])
     # Lowered stall limits and deadlines reach the runners, to try the stall watch (#45).
     for name in ("SHEET_MANAGER_STALL_SECONDS", "SHEET_MANAGER_DEADLINE_SECONDS"):
         if name in os.environ:
-            command.extend(["--env", f"{name}={os.environ[name]}"])
-    mounts = [(ROOT, "/work", True), (package, "/packages/extension.oxt", True)]
+            options.extend(["--env", f"{name}={os.environ[name]}"])
+    options.extend([*read_only(ROOT, "/work"), *read_only(package, "/packages/extension.oxt")])
     if arguments.ordinary_use:
-        command.extend(["--env", "SHEET_MANAGER_LAB_RESULTS=/tmp/sheet-manager-results"])
-    else:
-        mounts.append((output, "/results", False))
-    for source, destination, readonly in mounts:
-        command.extend(
-            [
-                "--mount",
-                f"type=bind,source={source},target={destination}"
-                + (",readonly" if readonly else ""),
-            ]
-        )
-    command.append(image)
-    if arguments.ordinary_use:
-        run_copying_results([*command, "--ordinary-use"], "/tmp/sheet-manager-results", output)
+        measure_ordinary_use(options, image, output)
         return
+    command = ["docker", "run", "--rm", *options]
+    command.extend(["--mount", f"type=bind,source={output},target=/results", image])
     if arguments.lane == "unsupported":
         command.append("--expect-refusal")
     elif arguments.ui:

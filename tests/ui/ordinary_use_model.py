@@ -16,6 +16,9 @@ expectations follow `docs/reordering.md` and the user guide `docs/guide/use.md`.
   nothing.
 - A rename by another window drops a renamed pick and the anchor (`Gestures.give("rename")`); the
   cursor stays on its row under the new name.
+- The undo depth grows by one with each move that changes the order and with each rename through
+  the document API, up to LibreOffice's limit, and shrinks by one with Undo; nothing else changes
+  it. In the pinned lab, `XNamed.setName` on a sheet recorded one undo action each time (#376).
 """
 
 from collections.abc import Sequence
@@ -23,10 +26,13 @@ from collections.abc import Sequence
 from sheet_manager.reorder import Action, Sheet, target_order
 
 SHIFT, MOD1 = 1, 2  # com.sun.star.awt.KeyModifier, as in tests/unit/list_peer.py.
+# How many actions LibreOffice keeps for undo: the default `Office.Common/Undo/Steps`, which the
+# walk's private profiles keep. Beyond it, a new action drops the oldest.
+UNDO_STEPS = 100
 
 
 class Model:
-    def __init__(self, order: Sequence[str], active: str) -> None:
+    def __init__(self, order: Sequence[str], active: str, depth: int = 0) -> None:
         self.order = list(order)
         self.picked: set[str] = set()
         self.cursor = self.order[0]
@@ -34,6 +40,7 @@ class Model:
         self.active = active
         # Only consecutive list moves are eligible. A rename or mismatch clears this stack.
         self.undo: list[list[str]] = []
+        self.depth = depth  # The document's undo depth.
 
     # Reading
 
@@ -43,12 +50,13 @@ class Model:
     def picks(self) -> list[str]:
         return [name for name in self.order if name in self.picked]
 
-    def state(self) -> dict[str, list[str] | str | None]:
+    def state(self) -> dict[str, object]:
         return {
             "picks": self.picks(),
             "cursor": self.cursor,
             "anchor": self.anchor,
             "active": self.active,
+            "undo_steps": self.depth,
         }
 
     def can_undo(self) -> bool:
@@ -108,10 +116,16 @@ class Model:
             return False
         self.order = target
         self.undo.append(before)
+        self.recorded()
         return True
 
     def undo_move(self) -> None:
         self.order = self.undo.pop()
+        self.depth -= 1
+
+    def recorded(self) -> None:
+        """The document recorded one more undo action."""
+        self.depth = min(UNDO_STEPS, self.depth + 1)
 
     def rename(self, at: int, new: str) -> None:
         old = self.order[at]
@@ -126,11 +140,13 @@ class Model:
         if self.active == old:
             self.active = new
         self.undo.clear()
+        self.recorded()
 
-    def resync(self, order: Sequence[str], active: str) -> None:
-        """After a mismatch: take the document's order and view as the new baseline."""
+    def resync(self, order: Sequence[str], active: str, depth: int) -> None:
+        """After a mismatch: take the document's order, view and undo depth as the baseline."""
         self.order = list(order)
         self.active = active
+        self.depth = depth
         self.picked &= set(order)
         if self.cursor not in order:
             self.cursor = order[0]

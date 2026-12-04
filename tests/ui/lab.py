@@ -1,16 +1,18 @@
 """The private Xvfb lab: real XTEST input, whole-display screenshots and pointer calibration.
 
-Checks reach the desktop only through a lab (see `workbook.py`). `run_ui.py` and
-`update_dialog.py` use this one on their private displays; `run_windows_ui.WindowsLab` keeps its
-`calibrate` and replaces input, window placement, screenshots and failure evidence for the
-Windows desktop. Screenshots run the lab's system Python/Pillow, outside LibreOffice's Python
-environment. `Tracker` and `confirmed_offset` also calibrate the rename dialog
-(`rename_dialog.Dialog.calibrate`, #300).
+Checks reach the desktop only through a lab (see `workbook.py`). `run_ui.py`,
+`ordinary_use_walk.py` and `update_dialog.py` use this one on their private displays;
+`run_windows_ui.WindowsLab` keeps its `calibrate` and replaces input, window placement,
+screenshots and failure evidence for the Windows desktop. Screenshots run the lab's system
+Python/Pillow, outside LibreOffice's Python environment. `Tracker` and `confirmed_offset` also
+calibrate the rename dialog (`rename_dialog.Dialog.calibrate`, #300). The Linux runners share
+the light-theme profile settings and the desktop opener that records opened URIs.
 """
 
 import os
 import subprocess
 import time
+from pathlib import Path
 
 import unohelper
 from com.sun.star.awt import XMouseMotionListener
@@ -56,6 +58,15 @@ LIGHT_THEME_SETTINGS = """<?xml version="1.0" encoding="UTF-8"?>
 <prop oor:name="CurrentColorScheme" oor:op="fuse">
 <value>COLOR_SCHEME_LIBREOFFICE_LIGHT</value></prop>
 </item></oor:items>"""
+
+
+def configure_desktop_opener(output):
+    """Record the URIs the office opens in `output`, with this directory's `xdg-open` shim.
+
+    The office inherits these only inside the private test process and profile.
+    """
+    os.environ["PATH"] = str(Path(__file__).resolve().parent) + os.pathsep + os.environ["PATH"]
+    os.environ["SHEET_MANAGER_URI_LOG"] = str(output / "opened-uris.txt")
 
 
 class Tracker(unohelper.Base, XMouseMotionListener):

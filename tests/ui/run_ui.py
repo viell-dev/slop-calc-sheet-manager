@@ -19,7 +19,6 @@ profiles hid the defect. The independent button pixel checks reject the solid fo
 
 import argparse
 import json
-import os
 import sys
 import traceback
 from pathlib import Path
@@ -46,7 +45,7 @@ from focus_checks import (  # noqa: E402
     check_shortcuts,
     check_single_tap_after_client_pause,
 )
-from lab import LIGHT_THEME_SETTINGS, Lab  # noqa: E402
+from lab import LIGHT_THEME_SETTINGS, Lab, configure_desktop_opener  # noqa: E402
 from menu_checks import (  # noqa: E402
     check_context_delete_targets,
     check_context_insert_targets_row,
@@ -108,12 +107,6 @@ from stale_state_checks import (  # noqa: E402
     check_save_keeps_picks,
 )
 from workbook import NAMES, Workbook  # noqa: E402
-
-
-def configure_desktop_opener(output):
-    # The office inherits these only inside the private test process/profile.
-    os.environ["PATH"] = str(HERE) + os.pathsep + os.environ["PATH"]
-    os.environ["SHEET_MANAGER_URI_LOG"] = str(output / "opened-uris.txt")
 
 
 def run_checks(lab, output, only=()):
