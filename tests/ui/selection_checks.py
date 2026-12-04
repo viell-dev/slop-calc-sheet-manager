@@ -277,6 +277,91 @@ def check_ranges_after_renames(book):
     return evidence
 
 
+RANGES_AFTER_MOVES = {
+    # The clicks, the sheet then moved through the API and its new index, the range click, and the
+    # rows of the new order that the list picks and that the tree selected at the click.
+    "before_the_range_end": (
+        [(0, ()), (2, ("Shift_L",))],
+        4,
+        1,
+        5,
+        ("Control_L", "Shift_L"),
+        [0, 1, 2, 3, 4, 5],
+        [0, 2, 3, 4, 5],
+    ),
+    "inside_the_picks": (
+        [(2, ()), (4, ("Shift_L",))],
+        6,
+        3,
+        0,
+        ("Control_L", "Shift_L"),
+        [0, 1, 2, 4, 5],
+        [0, 1, 2, 3, 4, 5],
+    ),
+    # A control: a Shift+click picked the list's range before the fix too (#349).
+    "shift_click": (
+        [(0, ()), (2, ("Shift_L",))],
+        4,
+        1,
+        5,
+        ("Shift_L",),
+        [0, 1, 2, 3, 4, 5],
+        [3, 4, 5],
+    ),
+}
+
+
+def check_ranges_after_moves(book):
+    """A Ctrl+Shift+click after another window moved a sheet into a range adds the list's range,
+    from its anchor, as a Shift+click does (#352).
+
+    The tree ranges from its cursor, which the refresh's write left on the range's end, so a sheet
+    moved in can be in one of the two ranges alone. The list compared the tree's changes with the
+    rows its own range adds, and refused the click, clearing the selection with the notice. Each
+    case waits until the list shows the new order with the picks, and records what the tree itself
+    showed at the click, which `NativeRange` reads before the list's listener runs, and what it
+    shows once the list's write has run (`written`), a second later.
+    """
+    sheets = book.document.getSheets()
+    native = NativeRange(book)
+    evidence = {}
+    book.tree.addMouseListener(native)
+    try:
+        for case, (clicks, moved, index, end, modifiers, rows, tree) in RANGES_AFTER_MOVES.items():
+            for row, held in clicks:
+                book.click(row, modifiers=held)
+                time.sleep(0.6)  # No double click, and the list's write has run.
+            before = book.selection()
+            sheets.moveByName(NAMES[moved], index)
+            try:
+                wait_until(
+                    lambda b=before: (
+                        view.names(book.tree) == book.order() != NAMES
+                        and book.selection() == [n for n in book.order() if n in b]
+                    ),
+                    f"{case}: the list to show the new order with the picks",
+                )
+                time.sleep(1.0)
+                order = book.order()
+                wanted = [order[row] for row in rows]
+                book.click(end, modifiers=modifiers)
+                wait_until(lambda w=wanted: book.selection() == w, f"{case}: {wanted}")
+                time.sleep(1.0)
+                evidence[case] = {"tree": native.shown, "written": book.selection()}
+                expected = {"tree": [order[row] for row in tree], "written": wanted}
+                assert evidence[case] == expected, evidence
+            finally:
+                for position, name in enumerate(NAMES):
+                    if sheets.getByIndex(position).getName() != name:
+                        sheets.moveByName(name, position)
+                wait_until(
+                    lambda: view.names(book.tree) == NAMES, f"{case}: the list in its old order"
+                )
+    finally:
+        book.tree.removeMouseListener(native)
+    return evidence
+
+
 def check_ctrl_clicks_in_the_gutter(book):
     """Ctrl+clicks on the arrow and the tab colour toggle their rows, as on the labels (#342).
 

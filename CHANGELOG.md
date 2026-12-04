@@ -13,6 +13,9 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
   was down, which kept LibreOffice busy long enough to miss the drag, and the release then picked
   only the pressed sheet. The list now leaves the tree as it is until the release or the end of the
   drag ([#359](https://github.com/viell-dev/slop-calc-sheet-manager/issues/359)).
+- A Ctrl+Shift+click after another window, Calc's tabs or Undo moved a sheet into the selected
+  range adds its range instead of clearing the selection with the notice
+  ([#352](https://github.com/viell-dev/slop-calc-sheet-manager/issues/352)).
 - Describe 0.1.0 as the current stable release in the README, the guide's status page, the issue
   chooser and the release procedure.
 - Describe the extensions.libreoffice.org release form in the listing material, and add each stable
