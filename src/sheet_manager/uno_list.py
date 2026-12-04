@@ -328,8 +328,8 @@ press's share covers a change made after it that fits within it.
 
 Pointer input. A left press picks at once and keeps the pressed sheet's handle. A plain press
 on a picked row keeps the other picks, so that they can be dragged together, unless toggles are
-held, and its gesture starts no drag if its listener found a change of the tree unaccounted
-(Drags before the press's listener, below); its release in the
+held, and its gesture starts no drag if its listener found a change of the tree unaccounted and
+it kept other picks (Drags before the press's listener, below); its release in the
 same row narrows the picks to that sheet, and only the release of a double click's second press
 activates it. Both act only on the pressed sheet, still in that row (#28). If a refresh during
 the press moved the sheet or showed another under its name, the release has no effect at all:
@@ -442,8 +442,8 @@ its write's posted end; one after a Shift+click's listener and before its write,
 the Shift press's change unaccounted; and one from the second of two presses handled before the
 first one's listener ran, whose own change neither listener's share covers. A press on a picked
 row whose listener found a change unaccounted that left the picks shown, such as a row selected
-through accessibility elsewhere, or a Shift press's whose write VCL ran that listener ahead of,
-starts no drag where `main` dragged the picks. A write that holds
+through accessibility elsewhere, or a Shift+click's change when VCL ran that listener ahead of the
+Shift+click's write, starts no drag where `main` dragged the picks. A write that holds
 nothing and lands between the press and the gesture, of a key that leaves the picks as the tree
 shows them, such as Ctrl+Home on the first row, Shift+End on the last or Shift+Up inside the
 picks, or of an earlier click, finds the press's change counted after the input it writes for,
@@ -3426,7 +3426,7 @@ class SheetList:
                             # pointer: the release's listener then counts nothing newer, and the
                             # list does not read that row (#307).
                             read = False
-                            if self._selection.names() != [name]:
+                            if self._selection.names() != [name] and self._press is press:
                                 # They may instead have come since the tree last showed the
                                 # picks, as when a selection made through accessibility replaced
                                 # them: the tree then selected this row alone, and the write shows
@@ -3434,7 +3434,8 @@ class SheetList:
                                 # did not see them selected at the press (#334). The listener
                                 # cannot tell which, so the press keeps the picks, and a release
                                 # over another row keeps them as at human speed. A gesture comes
-                                # before any release, so its drag does not start.
+                                # before any release, so its drag does not start. Only this press's
+                                # own record is marked, not one voided or replaced since.
                                 self._press = replace(press, unshown=True)
                         if keys == MOD1 and (not own or overwritten):
                             # The tree does not show the row this listener toggled: hold
