@@ -18,8 +18,9 @@ publication.
 [release goal](https://github.com/viell-dev/slop-calc-sheet-manager/issues/120) records its scope
 agreement and release conditions, and the
 [release tracker](https://github.com/viell-dev/slop-calc-sheet-manager/issues/93) its evidence. The
-owner submitted the extensions.libreoffice.org entry with 0.1.0 from the
-[listing material](listing/README.md)
+owner published the
+[extensions.libreoffice.org entry](https://extensions.libreoffice.org/en/extensions/show/99764)
+with 0.1.0 from the [listing material](listing/README.md)
 ([#339](https://github.com/viell-dev/slop-calc-sheet-manager/issues/339)).
 A prepared package or merged preparation PR never settles a release's readiness.
 

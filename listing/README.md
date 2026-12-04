@@ -2,9 +2,10 @@
 
 Text and images for Sheet Manager's entry on
 [extensions.libreoffice.org](https://extensions.libreoffice.org/), which the owner edits and submits
-with their own account. The owner submitted it with 0.1.0 for a moderator's approval, in English
-first; [#339](https://github.com/viell-dev/slop-calc-sheet-manager/issues/339) tracks it. The title,
-the short summary and the description can be translated later.
+with their own account. The [entry](https://extensions.libreoffice.org/en/extensions/show/99764)
+was published in English with 0.1.0
+([#339](https://github.com/viell-dev/slop-calc-sheet-manager/issues/339)). The title, the short
+summary and the description can be translated later.
 
 | Field | Value |
 | --- | --- |
