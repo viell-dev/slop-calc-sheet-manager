@@ -335,7 +335,7 @@ class Walk:
             row = min(self.count - 1, first + rows // 2)
             x, y = self.point(row, 60, 0.5)
             pointer.wheel(x, y, down=step["down"], ticks=step["ticks"])
-            notes["first_visible"] = [first, book.first_visible()]
+            notes["first_visible"] = [first]  # `step` adds the row shown once the list settles.
         else:
             raise ValueError(kind)
         return notes
@@ -429,7 +429,7 @@ class Walk:
                 wrong.append("tabs")
             if seen["dialog"]:
                 wrong.append("dialog")
-            if not seen["focus"]:  # Every input is given to the list, and a move returns focus.
+            if not seen["focus"]:  # The inputs all go to the list, and a move returns focus.
                 wrong.append("focus")
         return wrong
 
@@ -500,6 +500,8 @@ class Walk:
             self.record({"step": index, "input": item, "error": traceback.format_exc()})
             raise
         seen = self.settle(rows=bool(notes.get("moved")) or item["kind"] in ("rename", "undo"))
+        if item["kind"] == "wheel":
+            notes["first_visible"].append(self.book.first_visible())
         wrong = self.differences(seen, True) + self.judged(item, notes)
         entry = {
             "step": index,
