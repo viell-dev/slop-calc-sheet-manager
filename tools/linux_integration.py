@@ -41,6 +41,43 @@ def require_supported_docker() -> None:
             )
 
 
+def lab_image(lane: str, skip_build: bool, uid: int, gid: int) -> str:
+    pin = read_pin(lane)
+    fingerprint = hashlib.sha256(
+        (ROOT / "ci/Dockerfile").read_bytes()
+        + json.dumps(pin, sort_keys=True).encode()
+        + f"{uid}:{gid}".encode()
+    ).hexdigest()[:16]
+    image = f"sheet-manager-ci:{pin['version']}-{fingerprint}"
+    cached = (
+        skip_build
+        and subprocess.run(
+            ["docker", "image", "inspect", image],
+            capture_output=True,
+        ).returncode
+        == 0
+    )
+    if not cached:
+        if skip_build:
+            print("No image matches this Dockerfile, pin, and UID/GID; rebuilding", flush=True)
+        archive = ensure_package(lane, pin)
+        command = [
+            "docker",
+            "build",
+            "--file",
+            str(ROOT / "ci/Dockerfile"),
+            "--tag",
+            image,
+            "--build-context",
+            f"lo-package={archive.parent}",
+        ]
+        for key in ("version", "series", "url", "sha256"):
+            command.extend(["--build-arg", f"LO_{key.upper()}={pin[key]}"])
+        command.extend(["--build-arg", f"TEST_UID={uid}", "--build-arg", f"TEST_GID={gid}"])
+        subprocess.run([*command, str(ROOT / "ci")], check=True)
+    return image
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lane", choices=["minimum", "current-26.2", "current-26.8", "unsupported"])
@@ -77,39 +114,7 @@ def main() -> None:
     else:
         uid, gid = 1000, 1000
     require_supported_docker()
-    pin = read_pin(arguments.lane)
-    fingerprint = hashlib.sha256(
-        (ROOT / "ci/Dockerfile").read_bytes()
-        + json.dumps(pin, sort_keys=True).encode()
-        + f"{uid}:{gid}".encode()
-    ).hexdigest()[:16]
-    image = f"sheet-manager-ci:{pin['version']}-{fingerprint}"
-    cached = (
-        arguments.skip_build
-        and subprocess.run(
-            ["docker", "image", "inspect", image],
-            capture_output=True,
-        ).returncode
-        == 0
-    )
-    if not cached:
-        if arguments.skip_build:
-            print("No image matches this Dockerfile, pin, and UID/GID; rebuilding", flush=True)
-        archive = ensure_package(arguments.lane, pin)
-        command = [
-            "docker",
-            "build",
-            "--file",
-            str(ROOT / "ci/Dockerfile"),
-            "--tag",
-            image,
-            "--build-context",
-            f"lo-package={archive.parent}",
-        ]
-        for key in ("version", "series", "url", "sha256"):
-            command.extend(["--build-arg", f"LO_{key.upper()}={pin[key]}"])
-        command.extend(["--build-arg", f"TEST_UID={uid}", "--build-arg", f"TEST_GID={gid}"])
-        subprocess.run([*command, str(ROOT / "ci")], check=True)
+    image = lab_image(arguments.lane, arguments.skip_build, uid, gid)
     package = build(ROOT / "dist")
     output = ROOT / "test-results" / arguments.lane
     output.mkdir(parents=True, exist_ok=True)
