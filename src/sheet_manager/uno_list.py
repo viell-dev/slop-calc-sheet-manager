@@ -715,7 +715,7 @@ class _Press:
     # The list dropped its picks while it was held, or its listener failed (`undecided`).
     voided: bool = False
     clicks: int = 1  # Native double-click count belongs to the press on some backends.
-    # Its listener ran during a drag, whose gesture came first and took its release (#359). The
+    # Its listener began during a drag, whose gesture came first and took its release (#359). The
     # listener was queued at the press, ahead of the drag's posted end (`_Source.dragDropEnd`).
     in_drag: bool = False
 
@@ -3236,6 +3236,9 @@ class SheetList:
         # UNO call of this listener, for a later press, read a larger count.
         self._input_seen = max(self._input_seen, seen)
         toggles = self._toggles_held  # And a toggle hold, for a plain press (#304).
+        # And whether a drag runs, which took this press if it does: its posted end can run inside
+        # this listener too (#359).
+        in_drag = self._drag is not None
         self._input += 1
         self._tabs.note_input()
         self.claim_window()
@@ -3304,7 +3307,7 @@ class SheetList:
                 handle,
                 self._monitor.generation,
                 clicks=event.ClickCount,
-                in_drag=self._drag is not None,
+                in_drag=in_drag,
             )
             if name is not None:
                 keys = event.Modifiers & (SHIFT | MOD1)

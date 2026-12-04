@@ -115,16 +115,17 @@ def test_a_refresh_during_the_hold_writes_at_once() -> None:
     assert owner.tree.cursor.label == "Echo" and owner.notices == []
 
 
-@pytest.mark.parametrize("ended", ["before-the-write", "after-the-write"])
+@pytest.mark.parametrize("ended", ["before-the-write", "after-the-write", "inside-the-listener"])
 def test_a_drag_before_its_press_listener_leaves_no_write_waiting(ended: str) -> None:
     """Delta clicked and Bravo Ctrl+clicked: both picked, both cursors on Bravo. A press on Delta,
     dragged before its listener runs, as while LibreOffice is busy: the gesture takes the press,
     and the drag carries both picks. The listener runs late, during the drag, and moves the list's
     cursor and anchor to Delta. Its write waited for a release that the drag took, and it waited
-    again when the drop in place ended the drag, before or after that write: the tree's cursor
-    stayed on Bravo. A Ctrl+Shift press on Foxtrot then ranged from Bravo in the tree and from
-    Delta in the list, and the press was refused and dropped the picks. Since a drag has taken
-    the press, its write is made at once, as on `main`."""
+    again when the drop in place ended the drag, before or after that write, or inside the
+    listener, whose native calls can run queued work: the tree's cursor stayed on Bravo. A
+    Ctrl+Shift press on Foxtrot then ranged from Bravo in the tree and from Delta in the list, and
+    the press was refused and dropped the picks. Since a drag has taken the press, its write is
+    made at once, as on `main`."""
     owner = sheet_list(Book(list(NAMES)))
     dragged = bind_drag(owner)
     click(owner, row("Delta"))
@@ -137,13 +138,22 @@ def test_a_drag_before_its_press_listener_leaves_no_write_waiting(ended: str) ->
     native_press(owner, row("Delta"))
     owner.start_drag(object())
     assert dragged == [["Bravo", "Delta"]]
-    if ended == "before-the-write":
-        owner.post(owner.end_drag, "ending a drag")  # Dropped before the listener ran.
+    if ended == "after-the-write":
         owner.run_queue()
-    else:
-        owner.run_queue()
-        owner.post(owner.end_drag, "ending a drag")
-        owner.run_queue()
+    owner.post(
+        owner.end_drag, "ending a drag"
+    )  # The drop's; before the listener ran, unless after.
+    if ended == "inside-the-listener":
+        claim = owner.claim_window
+
+        def end_inside() -> None:  # The listener's first native call runs the drag's end.
+            owner.claim_window = claim
+            work, where = owner.queue.pop(0)
+            assert where == "ending a drag"
+            work()
+
+        owner.claim_window = end_inside
+    owner.run_queue()
     assert not owner._write_waits, "a write waits for a release that the drag took"
     assert sorted(picks(owner)) == ["Bravo", "Delta"] == owner.tree.shown()
     assert cursor(owner) == "Delta" == owner.tree.cursor.label
