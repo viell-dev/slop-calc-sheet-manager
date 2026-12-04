@@ -12,12 +12,13 @@ from sheet_manager.rename import quoted
 from sheet_manager.selection import Ref
 from tests.unit.source_methods import method
 
-INSERT, DELETE, RENAME, HIDE, SHOW = 2, 3, 4, 5, 1
+INSERT, DELETE, RENAME, HIDE, SHOW, TAB_COLOR = 2, 3, 4, 5, 1, 7
 COMMANDS = {
     INSERT: ".uno:Insert",
     DELETE: ".uno:Remove",
     RENAME: ".uno:RenameTable",
     HIDE: ".uno:Hide",
+    TAB_COLOR: ".uno:SetTabBgColor",
 }
 STALE = "stale"
 MENU = "src/sheet_manager/uno_menu.py"
@@ -44,6 +45,7 @@ def menu_function(name: str) -> Any:
         "DELETE": DELETE,
         "RENAME": RENAME,
         "HIDE": HIDE,
+        "TAB_COLOR": TAB_COLOR,
     }
     exec(compile(ast.Module(body=[node], type_ignores=[]), MENU, "exec"), namespace)
     return namespace[name]
@@ -294,6 +296,7 @@ def fresh() -> Calc:
         (RENAME, ["Delta"], ("Delta", ["Delta"])),
         (INSERT, ["Delta"], ("Delta", ["Delta"])),
         (DELETE, ["Charlie", "Echo"], ("Charlie", ["Charlie", "Echo"])),
+        (TAB_COLOR, ["Charlie", "Echo"], ("Charlie", ["Charlie", "Echo"])),
     ],
 )
 def test_command_runs_on_exactly_its_targets_and_keeps_calc_there(
