@@ -11,7 +11,7 @@ import sheet_list_view as view
 from workbook import MOVES, NAMES, native_dialog, wait_until
 from xinput import RIGHT
 
-from sheet_manager.uno_calc import select_tabs
+from sheet_manager.uno_calc import prop, select_tabs
 from sheet_manager.uno_menu import DELETE, HIDE, INSERT, RENAME, RENAME_SHEETS, SHOW, TAB_COLOR
 
 
@@ -155,6 +155,22 @@ def check_context_tab_color(book, *, gtk3=False):
     sheets = book.document.Sheets
     undo = book.document.UndoManager
     picks = [NAMES[2], NAMES[4]]
+    context = book.lab.context
+    provider = context.ServiceManager.createInstanceWithContext(
+        "com.sun.star.configuration.ConfigurationProvider", context
+    )
+    product = provider.createInstanceWithArguments(
+        "com.sun.star.configuration.ConfigurationAccess",
+        (prop("nodepath", "/org.openoffice.Setup/Product"),),
+    )
+    try:
+        version = tuple(int(part) for part in product.getPropertyValue("ooSetupVersion").split("."))
+    finally:
+        product.dispose()
+    # Calc 26.2's ValueSet starts on Default. Down enters the swatch grid; Right stays
+    # on Default. The icon view in 26.8 adds one GTK3 tab stop before the grid.
+    legacy_palette = version < (26, 8)
+    palette_tabs = 2 if gtk3 and not legacy_palette else 1
 
     def colors():
         return {name: sheets.getByIndex(i).TabColor for i, name in enumerate(book.order())}
@@ -188,10 +204,9 @@ def check_context_tab_color(book, *, gtk3=False):
         prior_rows = view.root(book.tree)
         assert prior_rows is not None
         book.lab.screenshot(f"tab-color-{case}-dialog")
-        # The GTK dialog starts one tab stop further from the palette than VCL's dialog.
-        for _ in range(2 if gtk3 else 1):
+        for _ in range(palette_tabs):
             book.lab.input.tap("Tab")
-        book.lab.input.tap("Right")
+        book.lab.input.tap("Down" if legacy_palette else "Right")
         book.lab.input.tap("Right")
         book.lab.screenshot(f"tab-color-{case}-swatch")
         book.lab.input.tap("Return")
