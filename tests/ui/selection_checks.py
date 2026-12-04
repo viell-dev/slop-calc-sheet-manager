@@ -319,7 +319,8 @@ def check_ranges_after_moves(book):
     moved in can be in one of the two ranges alone. The list compared the tree's changes with the
     rows its own range adds, and refused the click, clearing the selection with the notice. Each
     case waits until the list shows the new order with the picks, and records what the tree itself
-    showed at the click, which `NativeRange` reads before the list's listener runs.
+    showed at the click, which `NativeRange` reads before the list's listener runs, and what it
+    shows once the list's write has run (`written`), a second later.
     """
     sheets = book.document.getSheets()
     native = NativeRange(book)
@@ -346,8 +347,8 @@ def check_ranges_after_moves(book):
                 book.click(end, modifiers=modifiers)
                 wait_until(lambda w=wanted: book.selection() == w, f"{case}: {wanted}")
                 time.sleep(1.0)
-                evidence[case] = {"tree": native.shown, "list": book.selection()}
-                expected = {"tree": [order[row] for row in tree], "list": wanted}
+                evidence[case] = {"tree": native.shown, "written": book.selection()}
+                expected = {"tree": [order[row] for row in tree], "written": wanted}
                 assert evidence[case] == expected, evidence
             finally:
                 for position, name in enumerate(NAMES):

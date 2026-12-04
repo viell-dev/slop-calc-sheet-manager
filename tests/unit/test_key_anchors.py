@@ -49,6 +49,7 @@ from tests.unit.list_peer import (
     UP,
     A,
     Book,
+    bind_drag,
     changed,
     click,
     cursor,
@@ -737,6 +738,149 @@ def test_a_ctrl_shift_clicks_range_that_the_tree_does_not_show_is_not_taken() ->
     assert move_to_top(owner) is None
 
 
+def run_listeners(owner: Any) -> None:
+    """Run the queued listeners of the latest click's press and release, but not its write."""
+    for listener in ("a mouse press", "a mouse release"):
+        work, label = owner.queue.pop(0)
+        assert label == listener
+        work()
+
+
+@pytest.mark.parametrize(
+    "act,shown",
+    [
+        ("drag", "Echo"),
+        ("move-to-top", "Echo"),
+        ("drag", None),
+        ("move-to-top", None),
+    ],
+    ids=["drag", "move-to-top", "drag-agreeing", "move-to-top-agreeing"],
+)
+def test_nothing_acts_on_a_ctrl_shift_clicks_range_before_its_write_shows_it(
+    act: str, shown: str | None
+) -> None:
+    """Echo moved into Alfa to Charlie, and a Ctrl+Shift+click on Foxtrot, whose listeners run.
+    The tree adds Delta and Foxtrot, as many rows as it changed, and the list adds Echo too, which
+    the tree has not shown selected. A drag or Move to Top before the press's write carried or moved
+    Echo, where `main` refused the press. Until the write shows the list's range, the record is
+    unknown: either writes the picks first and acts on nothing, and the next acts on them. Controls
+    where both ranges add the same rows, after Alfa clicked, act at once, as on `main`."""
+    if shown is not None:
+        owner = moved_into_the_range("Alfa", "Charlie", "Echo", 1)
+        wanted = ["Alfa", "Echo", "Bravo", "Charlie", "Delta", "Foxtrot"]
+    else:
+        owner = clicked("Alfa")
+        wanted = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot"]
+    dragged = bind_drag(owner)
+    ctrl_shift_click(owner, "Foxtrot")
+    run_listeners(owner)
+    assert picks(owner) == wanted and owner.notices == []
+    if shown:
+        assert shown not in owner.tree.shown()
+    else:
+        assert owner.tree.shown() == wanted
+    acts = 0 if shown else 1
+    for _ in range(2):
+        if act == "drag":
+            owner.start_drag(object())
+            owner._drag = None
+            assert dragged == [wanted] * acts
+        else:
+            assert move_to_top(owner) == (wanted if acts else None)
+        assert owner.tree.shown() == wanted and owner.notices == []
+        acts += 1
+    owner.run_queue()
+    assert picks(owner) == wanted == owner.tree.shown() and owner.notices == []
+
+
+@pytest.mark.parametrize("assistive", [False, True], ids=["alone", "then-hotel"])
+def test_a_ctrl_shift_click_ranging_otherwise_in_the_tree_without_a_new_pick_is_unread(
+    assistive: bool,
+) -> None:
+    """Charlie to Echo picked, and another window moves Golf to fourth, inside the range. A
+    Ctrl+Shift+click on Charlie: the tree ranges from Echo and adds Golf, the list ranges from
+    Charlie and adds nothing, so its write shows the picks without Golf. With Hotel selected
+    through accessibility after the listeners and before that write, the write leaves the tree as
+    it is, and the intake took Golf and Hotel, since a press that left the picks as they were
+    counted as one the tree showed. It is unread: the picks go, with the notice, as on `main`."""
+    owner = moved_into_the_range("Charlie", "Echo", "Golf", 3)
+    assert ctrl_shift_click(owner, "Charlie") == ["Charlie", "Golf", "Delta", "Echo"]
+    run_listeners(owner)
+    assert picks(owner) == ["Charlie", "Delta", "Echo"] and owner.notices == []
+    if assistive:
+        owner.tree.assistive_select("Hotel")
+    owner.run_queue()
+    if assistive:
+        assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+    else:
+        assert picks(owner) == ["Charlie", "Delta", "Echo"] == owner.tree.shown()
+        assert owner.notices == []
+
+
+# A press that moved the tree's cursor since the write that `_range_start` records (#352).
+
+
+def clicked_ahead(owner: Any, name: str, modifiers: int, listened: bool) -> None:
+    """A click on `name`, handled by the tree, with its listeners run or still queued; its write is
+    queued in either case."""
+    if listened:
+        press(owner, row(name), modifiers=modifiers)
+        release(owner, row(name))
+    else:
+        queued_click(owner, row(name), modifiers)
+
+
+@pytest.mark.parametrize(
+    "before,click,modifiers,listened,pressed,wanted",
+    [
+        (["Alfa"], "Charlie", 0, False, "Echo", ["Charlie", "Delta", "Echo"]),
+        (["Alfa"], "Charlie", 0, True, "Echo", ["Charlie", "Delta", "Echo"]),
+        (["Bravo", "Golf"], "Alfa", MOD1, True, "Charlie", ["Alfa", "Bravo", "Charlie", "Golf"]),
+    ],
+    ids=["click-before-its-listener", "click-before-its-write", "ctrl-click-before-its-write"],
+)
+def test_a_ctrl_shift_click_behind_a_click_ranges_from_the_clicked_row(
+    before: list[str],
+    click: str,
+    modifiers: int,
+    listened: bool,
+    pressed: str,
+    wanted: list[str],
+) -> None:
+    """The first of `before` clicked and the others Ctrl+clicked, and the last write put the
+    tree's cursor on the last of them. Then a click or Ctrl+click on `click`, and a Ctrl+Shift+click
+    on `pressed`, which the tree handles before that click's write, and before its listener or after
+    it: the tree ranges from `click`, where that click moved its cursor. The Ctrl+Shift+click's
+    listener ranged from where the last write had put the cursor, and refused the press, with the
+    notice. Until a write shows the cursor again, the count compares with the rows the list adds,
+    as on `main`."""
+    owner = clicked(before[0])
+    for name in before[1:]:
+        press(owner, row(name), modifiers=MOD1)
+        release(owner, row(name))
+        owner.run_queue()
+    assert picks(owner) == before and owner.tree.cursor.label == before[-1]
+    clicked_ahead(owner, click, modifiers, listened)
+    ctrl_shift_click(owner, pressed)
+    owner.run_queue()
+    assert picks(owner) == wanted == owner.tree.shown() and owner.notices == []
+
+
+def test_a_ctrl_shift_click_behind_a_ctrl_click_and_an_assistive_change_is_refused() -> None:
+    """Foxtrot clicked, then Delta Ctrl+clicked, whose listeners run and whose write is queued.
+    A Ctrl+Shift+click on Delta, which changes nothing in the tree, and Bravo selected through
+    accessibility, before that write. From Foxtrot, where the last write put the tree's cursor, the
+    tree would add Echo, one row, as many as Bravo's change: the press was accepted, and its write
+    showed the picks over Bravo. The Ctrl+click moved the cursor to Delta, so the count compares
+    with the rows the list adds, none: refused, with the notice, as on `main`."""
+    owner = clicked("Foxtrot")
+    clicked_ahead(owner, "Delta", MOD1, listened=True)
+    ctrl_shift_click(owner, "Delta")
+    owner.tree.assistive_select("Bravo")
+    owner.run_queue()
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+
+
 @pytest.mark.parametrize("modifiers", [SHIFT, MOD1 | SHIFT], ids=["shift", "ctrl-shift"])
 def test_a_range_press_after_a_refresh_inside_its_listener_raises_nothing(modifiers: int) -> None:
     """Golf clicked and Hotel Shift+clicked, so the tree's cursor is on Hotel, the last row; Hotel
@@ -762,4 +906,6 @@ def test_a_range_press_after_a_refresh_inside_its_listener_raises_nothing(modifi
     release(owner, row("Charlie"))
     owner.run_queue()
     assert owner.failures == []
-    assert picks(owner) == owner.tree.shown()
+    # The refresh dropped Hotel and with it the picks, with the notice. The press ranged through
+    # rows that changed: its range goes too, with a second notice.
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 2

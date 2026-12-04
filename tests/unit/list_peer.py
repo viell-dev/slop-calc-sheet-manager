@@ -1030,6 +1030,7 @@ def sheet_list(book: Book, source: str = SOURCE) -> Any:
         _toggles_keys=True,
         _ranges_held=None,
         _range_start=None,
+        _range_moved=False,
         _drag_release=False,
         _drag=None,
         _gap=None,

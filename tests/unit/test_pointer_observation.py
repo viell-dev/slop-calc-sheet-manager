@@ -57,6 +57,7 @@ def native_picks() -> tuple[Any, Any, list[Callable[[], None]]]:
         _presses_held=None,
         _ranges_held=None,  # No Ctrl key has moved the anchor (#313).
         _range_start=None,
+        _range_moved=False,
         _toggles_shown=Mock(),  # A take shows exactly the picks it gives.
         _user_picks=True,
         selected_names=lambda: live.picks,
