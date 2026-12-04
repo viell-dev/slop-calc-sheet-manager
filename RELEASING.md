@@ -288,6 +288,22 @@ the Pages deployment, and both live feeds. Stable builds appear in both feeds. A
 rc builds appear only in the prerelease feed. Installed copies always point to the stable feed;
 installing a test build does not opt a user into future test builds.
 
+Once both versions are public, run the live update check with the previous published build and
+the newly published one, after Pages serves the deployment. For example, from the checkout:
+
+```sh
+python tools/live_update_check.py 0.0.12 0.1.0 --skip-build
+```
+
+Use `--prerelease` for alpha, beta and rc to require the new build only on the prerelease feed.
+A stable build must be offered by both feeds. The command verifies both public OXTs against their
+GitHub SHA-256 sidecars before installing, checks the offers from the older installation and
+then upgrades the same private profile. Attach the outcome from
+`test-results/live-update-<older>-to-<newer>-*/` to the release tracker. A failed check exits
+nonzero and keeps the available logs and observations. Use the
+[Linux Docker lab](docs/development/native-testing.md#linux-docker-lab), with bridge networking
+for this check's live feed queries. The usual lab runs offline.
+
 After a stable release, ask the owner in a `Needs: Owner` issue to add it to the
 extensions.libreoffice.org entry, with the values that
 [listing/README.md](listing/README.md#releases) describes. Nothing else waits for that step;
@@ -463,5 +479,6 @@ packages retain the stable feed, checked separately by integration tests. GTK-sp
 presentation, Windows GUI updates, automatic scheduling, and public HTTPS and redirect behavior are
 outside this loopback check. The release workflow verifies public asset checksums and packaged
 metadata; the live LibreOffice provider and installation of downloaded public bytes need the
-separate post-publication checks.
+[post-publication live update check](#publish). That check exercises the actual provider,
+versioned URLs, same-profile installation and panel factory, without driving the dialog.
 [Issue #57](https://github.com/viell-dev/slop-calc-sheet-manager/issues/57) records this boundary.

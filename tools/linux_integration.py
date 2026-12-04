@@ -5,8 +5,9 @@
 # Never mount a host display socket or use an existing office profile. The Windows MSI installer,
 # `ci/install-windows.ps1`, is only for disposable CI runners; developer machines use their
 # existing installation.
-# Writable artifact mounts require direct UID/GID mapping. The manual ordinary-use measurement
-# copies its results out of the stopped container, so it can also run with remapped UIDs.
+# Writable artifact mounts require direct UID/GID mapping. Runs that copy their results out of the
+# stopped container instead (`run_copying_results`: the ordinary-use measurement and the live
+# update check) also work with rootless or remapped Docker.
 
 import argparse
 import hashlib
@@ -43,20 +44,59 @@ def require_supported_docker() -> None:
             )
 
 
-def run_ordinary_use(command: list[str], output: Path) -> None:
-    created = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True)
+def run_copying_results(create: list[str], results: str, output: Path) -> None:
+    """Run a `docker create` command, copy the container's `results` to `output`, remove it.
+
+    Copying out needs no writable bind mount, so it also works with rootless or remapped Docker.
+    The results are copied after a failed run too; the run's failure is raised afterwards.
+    """
+    created = subprocess.run(create, check=True, stdout=subprocess.PIPE, text=True)
     container = created.stdout.strip()
     try:
         started = subprocess.run(["docker", "start", "--attach", container], check=False)
-        subprocess.run(
-            ["docker", "cp", f"{container}:/tmp/sheet-manager-results/.", str(output)],
-            check=True,
-        )
+        subprocess.run(["docker", "cp", f"{container}:{results}/.", str(output)], check=True)
         started.check_returncode()
     finally:
         subprocess.run(
             ["docker", "rm", "--force", container], check=False, stdout=subprocess.DEVNULL
         )
+
+
+def lab_image(lane: str, skip_build: bool, uid: int, gid: int) -> str:
+    pin = read_pin(lane)
+    fingerprint = hashlib.sha256(
+        (ROOT / "ci/Dockerfile").read_bytes()
+        + json.dumps(pin, sort_keys=True).encode()
+        + f"{uid}:{gid}".encode()
+    ).hexdigest()[:16]
+    image = f"sheet-manager-ci:{pin['version']}-{fingerprint}"
+    cached = (
+        skip_build
+        and subprocess.run(
+            ["docker", "image", "inspect", image],
+            capture_output=True,
+        ).returncode
+        == 0
+    )
+    if not cached:
+        if skip_build:
+            print("No image matches this Dockerfile, pin, and UID/GID; rebuilding", flush=True)
+        archive = ensure_package(lane, pin)
+        command = [
+            "docker",
+            "build",
+            "--file",
+            str(ROOT / "ci/Dockerfile"),
+            "--tag",
+            image,
+            "--build-context",
+            f"lo-package={archive.parent}",
+        ]
+        for key in ("version", "series", "url", "sha256"):
+            command.extend(["--build-arg", f"LO_{key.upper()}={pin[key]}"])
+        command.extend(["--build-arg", f"TEST_UID={uid}", "--build-arg", f"TEST_GID={gid}"])
+        subprocess.run([*command, str(ROOT / "ci")], check=True)
+    return image
 
 
 def main() -> None:
@@ -108,39 +148,7 @@ def main() -> None:
         uid, gid = 1000, 1000
     if not arguments.ordinary_use:
         require_supported_docker()
-    pin = read_pin(arguments.lane)
-    fingerprint = hashlib.sha256(
-        (ROOT / "ci/Dockerfile").read_bytes()
-        + json.dumps(pin, sort_keys=True).encode()
-        + f"{uid}:{gid}".encode()
-    ).hexdigest()[:16]
-    image = f"sheet-manager-ci:{pin['version']}-{fingerprint}"
-    cached = (
-        arguments.skip_build
-        and subprocess.run(
-            ["docker", "image", "inspect", image],
-            capture_output=True,
-        ).returncode
-        == 0
-    )
-    if not cached:
-        if arguments.skip_build:
-            print("No image matches this Dockerfile, pin, and UID/GID; rebuilding", flush=True)
-        archive = ensure_package(arguments.lane, pin)
-        command = [
-            "docker",
-            "build",
-            "--file",
-            str(ROOT / "ci/Dockerfile"),
-            "--tag",
-            image,
-            "--build-context",
-            f"lo-package={archive.parent}",
-        ]
-        for key in ("version", "series", "url", "sha256"):
-            command.extend(["--build-arg", f"LO_{key.upper()}={pin[key]}"])
-        command.extend(["--build-arg", f"TEST_UID={uid}", "--build-arg", f"TEST_GID={gid}"])
-        subprocess.run([*command, str(ROOT / "ci")], check=True)
+    image = lab_image(arguments.lane, arguments.skip_build, uid, gid)
     package = build(ROOT / "dist")
     output = ROOT / "test-results" / arguments.lane
     output.mkdir(parents=True, exist_ok=True)
@@ -173,7 +181,7 @@ def main() -> None:
         )
     command.append(image)
     if arguments.ordinary_use:
-        run_ordinary_use([*command, "--ordinary-use"], output)
+        run_copying_results([*command, "--ordinary-use"], "/tmp/sheet-manager-results", output)
         return
     if arguments.lane == "unsupported":
         command.append("--expect-refusal")
