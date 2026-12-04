@@ -881,6 +881,39 @@ def test_a_ctrl_shift_click_behind_a_ctrl_click_and_an_assistive_change_is_refus
     assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
 
 
+@pytest.mark.parametrize("listened", [True, False], ids=["before-the-write", "after-the-write"])
+def test_a_ctrl_shift_click_behind_a_click_on_a_pick_whose_write_waits_is_refused(
+    listened: bool,
+) -> None:
+    """Charlie clicked, then Alfa Ctrl+clicked twice: Charlie is the only pick, and the last write
+    left the tree's cursor on Alfa. A click on Charlie, whose write waits while the button is held
+    (#359); the native release then deselects every row and selects Charlie with the cursor, two
+    changes, and its write is queued. A Ctrl+Shift+click on Echo, which the tree handles before
+    that write: it ranges from Charlie and adds Delta and Echo. Its listener runs before the write
+    or after it. From Alfa, where `_range_start` stays until the write, the tree's range would add
+    Alfa, Bravo, Delta and Echo, as many as the four changes counted: the press was accepted by a
+    coincidence of counts. The click on Charlie moved the tree's cursor, so the count compares with
+    the rows the list adds, two: refused, with the notice, as on `main`, also before #359."""
+    owner = clicked("Charlie")
+    for _ in range(2):
+        press(owner, row("Alfa"), modifiers=MOD1)
+        release(owner, row("Alfa"))
+        owner.run_queue()
+    assert picks(owner) == ["Charlie"] == owner.tree.shown() and owner.tree.cursor.label == "Alfa"
+    press(owner, row("Charlie"))
+    owner.run_queue()
+    assert owner._write_waits and owner.tree.cursor.label == "Alfa"
+    release(owner, row("Charlie"))
+    assert owner._write_waits and owner.tree.cursor.label == "Charlie"
+    if listened:
+        press(owner, row("Echo"), modifiers=MOD1 | SHIFT)
+        release(owner, row("Echo"))
+    else:
+        ctrl_shift_click(owner, "Echo")
+    owner.run_queue()
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+
+
 @pytest.mark.parametrize("modifiers", [SHIFT, MOD1 | SHIFT], ids=["shift", "ctrl-shift"])
 def test_a_range_press_after_a_refresh_inside_its_listener_raises_nothing(modifiers: int) -> None:
     """Golf clicked and Hotel Shift+clicked, so the tree's cursor is on Hotel, the last row; Hotel

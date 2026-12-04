@@ -217,9 +217,10 @@ the picks and acts on nothing (`_picks_at`), rather than act on a row the tree d
 a write has put the tree's cursor, as after a rebuild, also one run inside the press's listener, the
 count compares with the rows the list adds, as on `main`. So it does from the listener of a plain or
 Ctrl press, which with its release may have moved the tree's cursor natively, until a write shows
-the cursor again (`_range_moved`): a click on Charlie and a Ctrl+Shift+click on Echo, both handled
-before the first listener, range from Charlie in the tree, not from the cursor of the write before
-them. That is not exact when an older write lands between a press and its listener: the write
+the cursor again (`_range_moved`), also when a held press on a pick leaves its write for the release
+or the drag's end (#359): a click on Charlie and a Ctrl+Shift+click on Echo, both handled before the
+first listener, range from Charlie in the tree, not from the cursor of the write before them. That
+is not exact when an older write lands between a press and its listener: the write
 puts the tree's cursor back at the list's, as `_range_start` then says, and a range press
 handled after it ranges from there, while the listener still marks the cursor moved, so the count
 compares as on `main`; taking the pressed row as the tree's cursor in that listener would be as
