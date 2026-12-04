@@ -12,7 +12,7 @@ from workbook import MOVES, NAMES, native_dialog, wait_until
 from xinput import RIGHT
 
 from sheet_manager.uno_calc import select_tabs
-from sheet_manager.uno_menu import DELETE, HIDE, INSERT, RENAME, RENAME_SHEETS, SHOW
+from sheet_manager.uno_menu import DELETE, HIDE, INSERT, RENAME, RENAME_SHEETS, SHOW, TAB_COLOR
 
 
 def hide_through_menu(book, picked, opener):
@@ -147,6 +147,68 @@ def check_context_preserves_view_and_picks(book):
         "one_undo": True,
         "modal_command_context_kept": True,
         "dismissal_leaves_view": True,
+    }
+
+
+def check_context_tab_color(book, *, gtk3=False):
+    """Use Calc's native palette on an unpicked row and then on the picked group (#212)."""
+    sheets = book.document.Sheets
+    undo = book.document.UndoManager
+    picks = [NAMES[2], NAMES[4]]
+
+    def colors():
+        return {name: sheets.getByIndex(i).TabColor for i, name in enumerate(book.order())}
+
+    def state():
+        return book.active(), book.calc_tabs(), book.selection()
+
+    def check_case(case, row, targets):
+        book.controller.setActiveSheet(sheets.getByIndex(0))
+        select_tabs(book.lab.context, book.frame, [0, 5])
+        wait_until(
+            lambda: book.selection() == [NAMES[0], NAMES[5]], "old Calc tabs to reach the list"
+        )
+        book.click(2)
+        book.click(4, modifiers=("Control_L",))
+        wait_until(lambda: book.selection() == picks, "picks independent of Calc's tabs")
+        old_view = NAMES[0], [NAMES[0], NAMES[5]], picks
+        assert state() == old_view
+        before, history = colors(), book.undo_titles()
+        entries = book.entries(targets)
+        book.pointer.click(*book.point(row), button=RIGHT, pause=0.4)
+        wait_until(book.lab.input.popup_windows, "the sheet context menu")
+        assert state() == old_view
+        book.choose(TAB_COLOR, entries)
+        wait_until(lambda: native_dialog(book), "Calc's Tab Color dialog")
+        # Let the posted menu completion run beneath the still-open dialog.
+        view.on_main_thread(book.lab.context, lambda: None)
+        viewed, tabs, picked = state()
+        assert viewed in targets and tabs == targets and picked == picks, state()
+        assert colors() == before and book.undo_titles() == history
+        book.lab.screenshot(f"tab-color-{case}-dialog")
+        # The GTK dialog starts one tab stop further from the palette than VCL's dialog.
+        for _ in range(2 if gtk3 else 1):
+            book.lab.input.tap("Tab")
+        book.lab.input.tap("Right")
+        book.lab.input.tap("Right")
+        book.lab.screenshot(f"tab-color-{case}-swatch")
+        book.lab.input.tap("Return")
+        wait_until(lambda: not native_dialog(book), "the Tab Color dialog to close")
+        wait_until(lambda: colors()[targets[0]] != before[targets[0]], "the chosen color to apply")
+        after = colors()
+        color = after[targets[0]]
+        assert color >= 0 and after == before | dict.fromkeys(targets, color), (before, after)
+        assert state() == (viewed, targets, picks)
+        titles = book.undo_titles()
+        assert len(titles) == len(history) + 1 and titles[1:] == history, titles
+        view.on_main_thread(book.lab.context, undo.undo)
+        wait_until(lambda: colors() == before, "one native Undo to restore every tab color")
+        assert book.undo_titles() == history
+        return {"targets": targets, "picks": picks, "color": color, "undo": titles[0]}
+
+    return {
+        "unpicked": check_case("unpicked", 3, [NAMES[3]]),
+        "group": check_case("group", 4, picks),
     }
 
 

@@ -5,6 +5,9 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## Unreleased
 
+- Set the tab color of the right-clicked sheet or the picked sheets from the list's context
+  menu, with Calc's own color dialog and Undo.
+
 - Describe 0.1.0 as the current stable release in the README, the guide's status page, the issue
   chooser and the release procedure.
 - Describe the extensions.libreoffice.org release form in the listing material, and add each stable

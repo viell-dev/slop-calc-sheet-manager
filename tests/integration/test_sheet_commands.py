@@ -5,7 +5,8 @@ command path itself: identity and permission checks when the command runs, exact
 one native undo step, refusal without touching Calc's view, and restoration after a refusal that
 follows grouping, including changes made by Calc's activation listeners while it selects the
 targets. Commands whose dialogs need real input (Insert, Rename, Delete with data) are checked in
-the real-input UI tests.
+the real-input UI tests. Tab Color forwards an explicit colour to Calc in integration and uses
+its native dialog in the real-input suite.
 """
 
 from typing import Any
@@ -18,7 +19,7 @@ from main_thread import close_after
 from sheet_list_view import on_main_thread
 
 from sheet_manager import uno_menu
-from sheet_manager.uno_calc import command_state, query_command, select_tabs, selected_tabs
+from sheet_manager.uno_calc import command_state, prop, query_command, select_tabs, selected_tabs
 from sheet_manager.uno_menu import (
     COMMANDS,
     DELETE,
@@ -27,6 +28,7 @@ from sheet_manager.uno_menu import (
     RENAME,
     RENAME_SHEETS,
     SHOW,
+    TAB_COLOR,
     SheetMenu,
 )
 from sheet_manager.uno_reorder import snapshot
@@ -99,7 +101,7 @@ def check_states(context, document, directory, desktop):
     assert not two[INSERT][0] and "one sheet" in two[INSERT][1], two
     # The list's own Rename Sheets takes Calc's one-sheet Rename's place (#102).
     assert RENAME not in two and two[RENAME_SHEETS][0], two
-    assert two[DELETE][0] and two[HIDE][0], two
+    assert all(two[item][0] for item in (DELETE, HIDE, TAB_COLOR)), two
     everything = states(context, document, SIX)
     assert not everything[DELETE][0] and "visible" in everything[DELETE][1], everything
     assert not everything[HIDE][0] and "visible" in everything[HIDE][1], everything
@@ -109,6 +111,9 @@ def check_states(context, document, directory, desktop):
     assert not protected[RENAME][0] and "protected" in protected[RENAME][1], protected
     assert not protected[DELETE][0] and "Protected" in protected[DELETE][1], protected
     assert protected[INSERT][0] and protected[HIDE][0], protected
+    assert not protected[TAB_COLOR][0] and "protected" in protected[TAB_COLOR][1], protected
+    protected_group = states(context, document, ["Bravo", "Charlie"])
+    assert not protected_group[TAB_COLOR][0] and "protected" in protected_group[TAB_COLOR][1]
     sheets.getByName("Charlie").unprotect("")
 
     sheets.getByName("Foxtrot").IsVisible = False
@@ -116,10 +121,11 @@ def check_states(context, document, directory, desktop):
     assert HIDE not in mixed and mixed[SHOW][0], mixed
     assert not any(mixed[item][0] for item in (INSERT, DELETE)), mixed
     assert RENAME not in mixed and mixed[RENAME_SHEETS][0], mixed
-    assert "hidden" in mixed[DELETE][1], mixed
+    assert all(not mixed[item][0] for item in (DELETE, TAB_COLOR)), mixed
+    assert all("hidden" in mixed[item][1] for item in (DELETE, TAB_COLOR)), mixed
     hidden = states(context, document, ["Foxtrot"])
     assert HIDE not in hidden and hidden[SHOW][0], hidden
-    assert all("hidden" in hidden[item][1] for item in (INSERT, DELETE, RENAME)), hidden
+    assert all("hidden" in hidden[item][1] for item in (INSERT, DELETE, RENAME, TAB_COLOR)), hidden
     sheets.getByName("Foxtrot").IsVisible = True
 
     document.protect("synthetic")
@@ -129,7 +135,7 @@ def check_states(context, document, directory, desktop):
     document.RecordChanges = True
     recorded = states(context, document, ["Charlie"])
     assert not recorded[DELETE][0] and "recorded" in recorded[DELETE][1], recorded
-    assert recorded[RENAME][0] and recorded[INSERT][0] and recorded[HIDE][0], recorded
+    assert all(recorded[item][0] for item in (RENAME, INSERT, HIDE, TAB_COLOR)), recorded
     document.RecordChanges = False
 
     path = directory / "sheet-commands-readonly.ods"
@@ -213,6 +219,101 @@ def check_commands(context, document):
     assert identities(document) == before, "One undo did not bring back the deleted sheets"
     undo.clear()
     return evidence
+
+
+def check_tab_color(context, document):
+    """Test the menu route with the real dispatcher and Calc's argument-based colour command."""
+    controller, sheets, undo = document.CurrentController, document.Sheets, document.UndoManager
+    targets = ["Bravo", "Delta"]
+    new_color = 0x3465A4
+
+    def colors():
+        return {name: sheets.getByIndex(index).TabColor for index, name in enumerate(SIX)}
+
+    class ColorDispatch:
+        def __init__(self, native):
+            self.native = native
+
+        def addStatusListener(self, listener, url):
+            self.native.addStatusListener(listener, url)
+
+        def removeStatusListener(self, listener, url):
+            self.native.removeStatusListener(listener, url)
+
+        def dispatch(self, url, arguments):
+            assert not arguments, "The menu should open Calc's dialog"
+            self.native.dispatch(url, (prop("TabBgColor", new_color), prop("SynchronMode", True)))
+
+    def with_color(context, frame, command):
+        assert command == ".uno:SetTabBgColor", command
+        url, native = query_command(context, frame, command)
+        assert native is not None
+        return url, ColorDispatch(native)
+
+    def verify():
+        sheets.getByIndex(1).TabColor = 0xFF0000
+        sheets.getByIndex(3).TabColor = 0x00FF00
+        before = colors()
+        before_cells = identities(document)
+        with patch.object(uno_menu, "query_command", with_color):
+            for picked, record_changes in ((targets[:1], False), (targets, True)):
+                controller.setActiveSheet(sheets.getByIndex(0))
+                select_tabs(context, controller.Frame, [0, 5])
+                document.RecordChanges = record_changes
+                undo.clear()
+                assert run(context, document, TAB_COLOR, picked) == ""
+                assert view_of(context, document) == (picked[0], picked)
+                expected = before | dict.fromkeys(picked, new_color)
+                assert colors() == expected, colors()
+                assert len(undo.AllUndoActionTitles) == 1, undo.AllUndoActionTitles
+                undo.undo()
+                assert colors() == before and not undo.AllUndoActionTitles
+                assert identities(document) == before_cells
+
+            document.RecordChanges = False
+            controller.setActiveSheet(sheets.getByIndex(0))
+            select_tabs(context, controller.Frame, [0, 5])
+            original_view = view_of(context, document)
+            # Calc enables the command for active Bravo even if selected Delta is protected.
+            # Protection first arrives during grouping, after the initial permission check.
+            listener = Meddler(lambda: sheets.getByIndex(3).protect(""), target="Bravo")
+            controller.addActivationEventListener(listener)
+            try:
+                reason = run(context, document, TAB_COLOR, targets)
+                assert listener.applied and "protected" in reason, (listener.seen, reason)
+                assert colors() == before and view_of(context, document) == original_view
+            finally:
+                controller.removeActivationEventListener(listener)
+                sheets.getByIndex(3).unprotect("")
+
+            monitor = monitor_for(document)
+            generation = monitor.generation
+            observed = snapshot(document)
+            sheets.removeByName("Delta")
+            sheets.insertNewByName("Delta", 3)
+            reason = run(
+                context,
+                document,
+                TAB_COLOR,
+                targets,
+                observed,
+                lambda: monitor.check() == generation,
+            )
+            assert "changed while the menu was open" in reason, reason
+            assert colors() == before | {"Delta": -1}
+            assert view_of(context, document) == original_view
+
+        for index in (1, 3):
+            sheets.getByIndex(index).TabColor = -1
+        undo.clear()
+
+    on_main_thread(context, verify)
+    return {
+        "single_and_grouped": targets,
+        "recorded_changes": True,
+        "native_undo": True,
+        "refused": ["protected during grouping", "replaced after opening"],
+    }
 
 
 def check_hide_views(context, document):
@@ -483,6 +584,7 @@ def exercise(context, desktop, directory, output):
             "hide_views": check_hide_views(context, document),
             "refusals": check_refusals(context, document),
             "listener_changes": check_listener_changes(context, document),
+            "tab_color": check_tab_color(context, document),
         }
     except BaseException as failure:
         close_after(context, document, failure)

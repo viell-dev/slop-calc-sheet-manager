@@ -52,6 +52,7 @@ from menu_checks import (  # noqa: E402
     check_context_insert_targets_row,
     check_context_preserves_view_and_picks,
     check_context_rename_targets_row,
+    check_context_tab_color,
     check_help_menu,
     check_menu_hidden_only,
     check_menu_keyboard,
@@ -116,7 +117,7 @@ def configure_desktop_opener(output):
     os.environ["SHEET_MANAGER_URI_LOG"] = str(output / "opened-uris.txt")
 
 
-def run_checks(lab, output, only=()):
+def run_checks(lab, output, only=(), *, gtk3=False):
     book = Workbook(lab, "synthetic", NAMES)
     lab.screenshot("panel")
     checks = [
@@ -164,6 +165,7 @@ def run_checks(lab, output, only=()):
         ("menu_keyboard", lambda: check_menu_keyboard(book)),
         ("context_preserves_view_and_picks", lambda: check_context_preserves_view_and_picks(book)),
         ("context_rename_targets_row", lambda: check_context_rename_targets_row(book)),
+        ("context_tab_color", lambda: check_context_tab_color(book, gtk3=gtk3)),
         ("context_insert_targets_row", lambda: check_context_insert_targets_row(book)),
         ("context_delete_targets", lambda: check_context_delete_targets(book)),
         ("rename_sheets_keyboard", lambda: check_rename_keyboard(book)),
@@ -247,7 +249,7 @@ def main():
             ) as (context, desktop, directory):
                 lab = Lab(context, desktop, directory, output)
                 result["list_calibrations"] = lab.calibrations  # Filled in place (#301).
-                checks = run_checks(lab, output, arguments.check or ())
+                checks = run_checks(lab, output, arguments.check or (), gtk3=vcl == "gtk3")
                 result["checks"] = {name: check["pass"] for name, check in checks.items()}
                 failed = failed or not all(result["checks"].values())
         except Exception:

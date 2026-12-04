@@ -92,7 +92,7 @@ list's picks.
 **Context view.** <Unreleased since="0.0.4" /> Opening this menu leaves the viewed sheet and
 Calc's selected tabs unchanged.
 
-**Sheet commands.** <Unreleased since="0.0.5" /> The menu offers four of Calc's sheet commands
+**Sheet commands.** <Unreleased since="0.0.5" /> The menu offers these Calc sheet commands
 directly, under Calc's own names:
 
 | Command | Acts on |
@@ -101,9 +101,11 @@ directly, under Calc's own names:
 | Delete Sheet… | Every target: Calc asks first when a sheet holds data |
 | Rename Sheet… | One sheet |
 | Hide Sheet | Every target, while another sheet stays visible |
+| Tab Color… <Unreleased /> | Every target, using Calc's color dialog. Calc keeps the targeted tabs selected and one Undo restores their previous colors |
 
 A command is unavailable where it cannot act on exactly its targets: Insert and Rename when the
-menu targets several sheets, every command for hidden sheets, and Delete for protected sheets.
+menu targets several sheets, every command for hidden sheets, and Delete and Tab Color if any
+target is protected.
 <Unreleased since="0.0.6" /> For several sheets, **Rename Sheets…** takes Rename Sheet's place; see
 [Rename several sheets](#rename-several-sheets).
 They are also unavailable in a read-only document or one whose sheet structure is protected,

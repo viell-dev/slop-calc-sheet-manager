@@ -1,7 +1,7 @@
 """The sheet tab menu for the sheets selected in the list.
 
-The menu offers a few of Calc's sheet commands directly (Insert, Delete, Rename and Hide), the
-list's own Show, Rename Sheets and moves, and Help. Opening or dismissing it leaves Calc's view
+The menu offers Calc's Insert, Delete, Rename, Hide and Tab Color directly, the list's own Show,
+Rename Sheets and moves, and Help. Opening or dismissing it leaves Calc's view
 and tabs unchanged. A chosen built-in command is checked again when it runs, whatever the menu
 showed: its targets' identity and permissions; then Calc's selected tabs are set to exactly those
 targets, and Calc's own state for the command is read. Grouping and that query can run other code,
@@ -19,7 +19,9 @@ This module owns context targeting, native tab grouping and restoration, and mov
 - GTK can activate cascading menus while preparing them, so never group from a menu callback;
   only `SheetMenu.run` groups.
 - `command_refusal` applies Calc's state rules to the targets, because Calc's command state
-  describes its current tabs. Insert's "after" uses the last selected tab.
+  describes its current tabs. Insert's "after" uses the last selected tab. Tab Color is
+  available while recording changes. Calc silently skips protected members of a group, so
+  refuse the whole group if any target is protected (#212).
 - Delete refuses either sheet of a pair Calc's name lookup confuses (#138): Calc accepts the
   deletion but its Undo cannot recreate the name. Check every name against the live lookup,
   including unpicked sheets, so the first of a pair is protected too. This check runs again
@@ -42,7 +44,8 @@ This module owns context targeting, native tab grouping and restoration, and mov
   message says the outcome is uncertain; restoring could send a Rename or Insert dialog to another
   sheet (#100). `DisposedException` propagates: the view is gone.
 - Except Hide, a dispatched command keeps Calc on its targets: asynchronous dialogs outlive the
-  dispatch, and Insert and Rename act on the sheet viewed at confirmation (#100). The document's
+  dispatch. Insert and Rename act on the sheet viewed at confirmation (#100), and Tab Color on
+  the viewed sheet or selected group at confirmation (#212). The document's
   `OnModeChanged` reports dialog lifetime for VCL and gtk3 dialogs, but native Qt dialogs never
   report it, so no restoration may wait for it or for a delay. Synchronous dialogs, such as
   Delete's confirmation, run inside the list's completion, which refreshes after the dispatch
@@ -93,6 +96,7 @@ REPEAT_GUARD_SECONDS = 0.3  # gtk3 can deliver one menu request twice in a row.
 SHOW = 1
 INSERT, DELETE, RENAME, HIDE = 2, 3, 4, 5
 RENAME_SHEETS = 6  # The list's own Rename Sheets, in Rename's place for two or more targets.
+TAB_COLOR = 7
 # Calc's commands offered directly. Duplicate Sheet and Move or Copy Sheet are left to Calc's tab
 # bar: they copy formulas wrongly in 26.8.0 and 26.8.1 (tdf#173608, fixed in 26.8.2; #33), and
 # the list moves sheets itself (#3).
@@ -101,6 +105,7 @@ COMMANDS = {
     DELETE: ".uno:Remove",
     RENAME: ".uno:RenameTable",
     HIDE: ".uno:Hide",
+    TAB_COLOR: ".uno:SetTabBgColor",
 }
 ACTIONS = ("top", "up", "down", "bottom")
 MOVE_IDS = {20001 + index: action for index, action in enumerate(ACTIONS)}
@@ -117,6 +122,7 @@ def _labels() -> dict[int, str]:
         DELETE: tr("Delete Sheet..."),
         RENAME: tr("Rename Sheet..."),
         HIDE: tr("Hide Sheet"),
+        TAB_COLOR: tr("Tab Color..."),
     }
 
 
@@ -126,7 +132,7 @@ def command_refusal(document, observed: Snapshot, item: int, picked: list[str]) 
     Calc's own command state describes its current tabs, not these targets, so this applies its
     state rules (`ScTabViewShell::GetStateTable`) to the targets. It also refuses where Calc's
     command would act on other sheets than these: Insert and Rename anchor on one viewed sheet,
-    Calc cannot view a hidden sheet (#43), and Delete skips protected sheets.
+    Calc cannot view a hidden sheet (#43), and Delete and Tab Color skip protected sheets.
     """
     try:
         names = (sheet.name for sheet in observed.sheets)
@@ -148,6 +154,8 @@ def command_refusal(document, observed: Snapshot, item: int, picked: list[str]) 
             return tr("The document's sheet structure is protected.")
         if item == RENAME and handles[picked[0]].isProtected():
             return tr("This sheet is protected.")
+        if item == TAB_COLOR and any(handles[name].isProtected() for name in targets):
+            return tr("The tab color cannot be changed for protected sheets.")
         if item == DELETE:
             if document.getPropertyValue("RecordChanges"):
                 return tr("Sheets cannot be deleted while changes are being recorded.")
@@ -382,7 +390,7 @@ class SheetMenu:
         indices = sorted(order.index(name) for name in picked)
         if selected_tabs(self._context, self._controller) != indices:
             return tr("Calc could not select exactly these sheets.")
-        # Insert and Rename act on the viewed sheet when their dialogs are confirmed.
+        # Insert, Rename and single-target Tab Color act on the viewed sheet at confirmation.
         if len(picked) == 1 and self._controller.getActiveSheet().getName() != picked[0]:
             return tr("Calc could not select exactly these sheets.")
         return ""
@@ -399,7 +407,7 @@ class SheetMenu:
         labels = _labels()
         enabled: set[int] = set()
         rename = RENAME_SHEETS if len(set(picked)) > 1 else RENAME
-        for item in (INSERT, DELETE, rename, SHOW if hidden else HIDE):
+        for item in (INSERT, DELETE, rename, SHOW if hidden else HIDE, TAB_COLOR):
             if item == SHOW:
                 label = tr("Show Sheet") if len(hidden) == 1 else tr("Show Sheets")
                 reason = show_refusal(self._context, self._document, observed, hidden)
