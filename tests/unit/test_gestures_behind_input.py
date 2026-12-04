@@ -435,6 +435,67 @@ def test_a_failed_press_listener_on_a_replaced_sheet_picks_no_replacement(
     assert move_to_top(owner) is None and owner.book.moved == []
 
 
+# A press on a pick after a selection made through accessibility replaced the picks (#334).
+
+
+def assistive_hotel_then_press(owner: Any, pressed: str) -> None:
+    """Hotel selected alone through accessibility, which no intake has taken yet, then a press on
+    `pressed`, which the tree, showing Hotel, selects alone; its listener is queued."""
+    owner.tree.assistive_only("Hotel")
+    native_press(owner, row(pressed))
+    assert owner.tree.shown() == [pressed]
+
+
+@pytest.mark.parametrize(
+    "ran,after",
+    [
+        pytest.param(None, [["Alfa"]], id="before-the-listener"),
+        pytest.param("a mouse press", [], id="after-the-listener"),
+        pytest.param("showing the selection", [], id="after-the-write"),
+    ],
+)
+def test_a_drag_from_a_pick_the_tree_stopped_showing_selected_carries_no_other_pick(
+    ran: str | None, after: list[list[str]]
+) -> None:
+    """Alfa and Bravo picked; Hotel selected alone through accessibility; a press on Alfa and a
+    drag. The press's listener found Alfa picked and kept Bravo for a drag, and its write showed
+    both: the drag after it carried Bravo, which the tree did not show selected when the user
+    pressed. The listener found the changes of the tree unaccounted, so the press's gesture now
+    starts no drag. Before the listener, the intake takes the tree's Alfa, and between the
+    listener and its write no drag starts, as on `main`."""
+    owner, dragged = clicked("Alfa")
+    queued_click(owner, row("Bravo"))
+    owner.run_queue()
+    assert picks(owner) == ["Alfa", "Bravo"] == owner.tree.shown()
+    assistive_hotel_then_press(owner, "Alfa")
+    if ran is not None:
+        run_until(owner, ran)
+    owner.start_drag(object())
+    assert dragged == after, "dragged Bravo, which the tree did not show selected"
+
+
+def test_a_click_on_a_pick_the_tree_stopped_showing_selected_picks_it() -> None:
+    """Control: the same press released in its row picks Alfa alone, as on `main`."""
+    owner, _ = clicked("Alfa")
+    queued_click(owner, row("Bravo"))
+    owner.run_queue()
+    assistive_hotel_then_press(owner, "Alfa")
+    owner.run_queue()
+    release(owner, row("Alfa"))
+    owner.run_queue()
+    assert picks(owner) == ["Alfa"] == owner.tree.shown()
+
+
+def test_a_drag_from_the_only_pick_after_an_assistive_selection_drags_it() -> None:
+    """Control: with Alfa the only pick, the press keeps no other pick, and the drag after its
+    write carries Alfa, which the tree selected at the press."""
+    owner, dragged = clicked("Alfa")
+    assistive_hotel_then_press(owner, "Alfa")
+    owner.run_queue()
+    owner.start_drag(object())
+    assert dragged == [["Alfa"]]
+
+
 # Controls and costs.
 
 

@@ -714,6 +714,9 @@ class _Press:
     generation: int  # The structure generation when the button went down.
     # The list dropped its picks while it was held, or its listener failed (`undecided`).
     voided: bool = False
+    # It kept other picks that the tree may not have shown when it handled the press: its gesture
+    # starts no drag (#334).
+    unshown: bool = False
     clicks: int = 1  # Native double-click count belongs to the press on some backends.
     # Its listener began during a drag, whose gesture came first and took its release (#359). The
     # listener was queued at the press, ahead of the drag's posted end (`_Source.dragDropEnd`).
@@ -3300,7 +3303,7 @@ class SheetList:
                 self._queue_selection()
             name = self.rows[row].name if row is not None else None
             handle = self._handles.get(name) if name is not None else None
-            self._press = _Press(
+            press = self._press = _Press(
                 row,
                 event.Modifiers,
                 name,
@@ -3414,6 +3417,16 @@ class SheetList:
                             # pointer: the release's listener then counts nothing newer, and the
                             # list does not read that row (#307).
                             read = False
+                            if self._selection.names() != [name]:
+                                # They may instead have come since the tree last showed the
+                                # picks, as when a selection made through accessibility replaced
+                                # them: the tree then selected this row alone, and the write shows
+                                # the other picks again, which a drag would carry though the user
+                                # did not see them selected at the press (#334). The listener
+                                # cannot tell which, so the press keeps the picks, and a release
+                                # over another row keeps them as at human speed. A gesture comes
+                                # before any release, so its drag does not start.
+                                self._press = replace(press, unshown=True)
                         if keys == MOD1 and (not own or overwritten):
                             # The tree does not show the row this listener toggled: hold
                             # toggles, Space included, until the write shows it (#288).
@@ -3818,9 +3831,11 @@ class SheetList:
                 # The press's listener decides the press. Once that write was left undone, for
                 # a newer change of the tree (#307), the intake takes the tree's selection.
                 return
-        if press is not None and press.voided:
+        if press is not None and (press.voided or press.unshown):
             # The press's listener failed before it decided the press, whose native selection the
-            # list has no record of (#318), or the list dropped every pick while it was held.
+            # list has no record of (#318), or the list dropped every pick while it was held. Or
+            # the press kept other picks that the tree may not have shown when it handled the
+            # press (#334).
             return
         if self._selection_write_pending and self._unowned != self._accounted:
             # The intake takes nothing while a write is pending, so the drag would carry the
