@@ -14,6 +14,9 @@ See [Compatibility and known issues](./known-issues.md) for the environments tha
 
 Download an available `.oxt` from [Releases and test builds](./releases.md). Test builds are marked
 **Pre-release** on GitHub; check their notes and the [known issues](./known-issues.md) before use.
+Stable releases can also be downloaded from Sheet Manager's entry in the
+[LibreOffice Extensions directory](https://extensions.libreoffice.org/en/extensions/show/99764);
+the package is the same.
 
 To install a package:
 

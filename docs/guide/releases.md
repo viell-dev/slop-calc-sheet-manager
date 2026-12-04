@@ -15,6 +15,11 @@ Use a stable release for ordinary work. LibreOffice's **Check for Updates** offe
 versions that meet its compatibility requirements. See [Install, update, and remove](./install.md)
 for installation and checksum instructions.
 
+Stable releases are also listed in the
+[LibreOffice Extensions directory](https://extensions.libreoffice.org/en/extensions/show/99764),
+with the same package. A release is added there after its GitHub release, so the list below can be
+newer. Test builds are never listed there.
+
 <ReleaseDownloads :prerelease="false" />
 
 ## Test builds

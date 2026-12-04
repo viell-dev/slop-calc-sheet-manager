@@ -9,6 +9,8 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
   chooser and the release procedure.
 - Describe the extensions.libreoffice.org release form in the listing material, and add each stable
   release to the directory entry after it is published.
+- Link Sheet Manager's entry in the LibreOffice Extensions directory, published with 0.1.0, from the
+  README, the installation guide and the release list.
 
 ## 0.1.0 - 2026-12-03
 
