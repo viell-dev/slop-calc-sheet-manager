@@ -197,9 +197,7 @@ class Workbook:
         Pointer(self.lab.input, offset).click(bounds.Width // 2, bounds.Height // 2)
 
     def double_click(self, index):
-        point = self.point(index)
-        self.pointer.click(*point, pause=0.02)
-        self.pointer.click(*point)
+        self.pointer.double_click(*self.point(index))
 
     def move_action(self, action):
         """Open the real menu and select one of its enabled move actions."""

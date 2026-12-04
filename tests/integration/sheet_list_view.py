@@ -284,11 +284,23 @@ def selection(tree, order):
     return result
 
 
+def row_node(tree, index):
+    """Row `index`'s node, as `nodes(tree)[index]`, looked up alone.
+
+    `nodes` makes a UNO call for every row: 1,000 calls for one row at 1,000 sheets.
+    """
+    parent = root(tree)
+    count = 0 if parent is None else parent.getChildCount()
+    if parent is None or not -count <= index < count:
+        raise IndexError(f"The sheet list has no row {index} among {count}")
+    return parent.getChildAt(index % count)
+
+
 def row_rect(tree, index, scroll=True):
     """Row `index`'s rectangle, measured again if a refresh replaces the rows meanwhile."""
     deadline = time.monotonic() + 10
     while True:
-        node = nodes(tree)[index]
+        node = row_node(tree, index)
         try:
             if scroll:
                 tree.makeNodeVisible(node)

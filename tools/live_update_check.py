@@ -19,10 +19,10 @@ from pathlib import Path
 from typing import TypedDict, cast
 
 if __package__:
-    from .linux_integration import ROOT, lab_image
+    from .linux_integration import ROOT, lab_image, run_copying_results
     from .release_data import REPOSITORY, SITE, package_metadata, version_parts
 else:
-    from linux_integration import ROOT, lab_image
+    from linux_integration import ROOT, lab_image, run_copying_results
     from release_data import REPOSITORY, SITE, package_metadata, version_parts
 
 LANE = "current-26.8"
@@ -110,40 +110,25 @@ def fetch(version: str, packages: Path) -> dict[str, str]:
 
 
 def run_lab(image: str, packages: Path, output: Path, probe_args: list[str]) -> None:
-    created = subprocess.run(
-        [
-            "docker",
-            "create",
-            "--init",
-            "--network",
-            "bridge",
-            "--env",
-            "HOME=/tmp/live-home",
-            "--entrypoint",
-            "/opt/lo/program/python",
-            "--mount",
-            f"type=bind,source={ROOT},target=/work,readonly",
-            "--mount",
-            f"type=bind,source={packages},target=/packages,readonly",
-            image,
-            "/work/tests/integration/live_update.py",
-            *probe_args,
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    container = created.stdout.strip()
-    try:
-        started = subprocess.run(["docker", "start", "--attach", container], check=False)
-        subprocess.run(
-            ["docker", "cp", f"{container}:/tmp/live-results/.", str(output)], check=True
-        )
-        started.check_returncode()
-    finally:
-        subprocess.run(
-            ["docker", "rm", "--force", container], check=False, stdout=subprocess.DEVNULL
-        )
+    create = [
+        "docker",
+        "create",
+        "--init",
+        "--network",
+        "bridge",
+        "--env",
+        "HOME=/tmp/live-home",
+        "--entrypoint",
+        "/opt/lo/program/python",
+        "--mount",
+        f"type=bind,source={ROOT},target=/work,readonly",
+        "--mount",
+        f"type=bind,source={packages},target=/packages,readonly",
+        image,
+        "/work/tests/integration/live_update.py",
+        *probe_args,
+    ]
+    run_copying_results(create, "/tmp/live-results", output)
 
 
 def main() -> None:

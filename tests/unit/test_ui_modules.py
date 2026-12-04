@@ -1,8 +1,8 @@
 """The real-input fixtures and checks load without a runner's command-line entry point (#195).
 
-`run_ui.py`, `run_windows_ui.py` and `update_dialog.py` own their platform setup, their lists of
-checks and their exit status. Every other module under `tests/ui/` is imported by them, never the
-other way round, so a runner can reuse the workbook, the lab and the checks on its own.
+The runners own their platform setup, their lists of checks and their exit status. Shared
+modules under `tests/ui/` never import a runner, so each runner can reuse the workbook, lab
+and checks on its own.
 """
 
 import ast
@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 UI = Path(__file__).resolve().parents[2] / "tests" / "ui"
-RUNNERS = {"run_ui", "run_windows_ui", "update_dialog"}
+RUNNERS = {"ordinary_use_walk", "run_ui", "run_windows_ui", "update_dialog"}
 
 
 def imported(path: Path) -> set[str]:

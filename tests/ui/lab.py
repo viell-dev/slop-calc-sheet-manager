@@ -1,16 +1,18 @@
 """The private Xvfb lab: real XTEST input, whole-display screenshots and pointer calibration.
 
-Checks reach the desktop only through a lab (see `workbook.py`). `run_ui.py` and
-`update_dialog.py` use this one on their private displays; `run_windows_ui.WindowsLab` keeps its
-`calibrate` and replaces input, window placement, screenshots and failure evidence for the
-Windows desktop. Screenshots run the lab's system Python/Pillow, outside LibreOffice's Python
-environment. `Tracker` and `confirmed_offset` also calibrate the rename dialog
-(`rename_dialog.Dialog.calibrate`, #300).
+Checks reach the desktop only through a lab (see `workbook.py`). `run_ui.py`,
+`ordinary_use_walk.py` and `update_dialog.py` use this one on their private displays;
+`run_windows_ui.WindowsLab` keeps its `calibrate` and replaces input, window placement,
+screenshots and failure evidence for the Windows desktop. Screenshots run the lab's system
+Python/Pillow, outside LibreOffice's Python environment. `Tracker` and `confirmed_offset` also
+calibrate the rename dialog (`rename_dialog.Dialog.calibrate`, #300). The Linux runners share
+the light-theme profile settings and the desktop opener that records opened URIs.
 """
 
 import os
 import subprocess
 import time
+from pathlib import Path
 
 import unohelper
 from com.sun.star.awt import XMouseMotionListener
@@ -45,6 +47,26 @@ LAYOUT_SECONDS = 5
 # the pointer along the window's top row (#301, #309). After that row, gtk3's lay 2 and 4 pixels
 # out and gen's and Windows' nowhere; before it, gtk3's lay 21 pixels above the tree.
 PLACEMENT_TOLERANCE = 10
+
+
+LIGHT_THEME_SETTINGS = """<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry">
+<item oor:path="/org.openoffice.Office.Common/Appearance">
+<prop oor:name="LibreOfficeTheme" oor:op="fuse"><value>1</value></prop>
+<prop oor:name="ApplicationAppearance" oor:op="fuse"><value>1</value></prop></item>
+<item oor:path="/org.openoffice.Office.UI/ColorScheme">
+<prop oor:name="CurrentColorScheme" oor:op="fuse">
+<value>COLOR_SCHEME_LIBREOFFICE_LIGHT</value></prop>
+</item></oor:items>"""
+
+
+def configure_desktop_opener(output):
+    """Record the URIs the office opens in `output`, with this directory's `xdg-open` shim.
+
+    The office inherits these only inside the private test process and profile.
+    """
+    os.environ["PATH"] = str(Path(__file__).resolve().parent) + os.pathsep + os.environ["PATH"]
+    os.environ["SHEET_MANAGER_URI_LOG"] = str(output / "opened-uris.txt")
 
 
 class Tracker(unohelper.Base, XMouseMotionListener):

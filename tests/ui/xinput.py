@@ -178,6 +178,10 @@ class Pointer:
             self.input.key(modifier, False)
         time.sleep(pause)
 
+    def double_click(self, x, y):
+        self.click(x, y, pause=0.02)
+        self.click(x, y)
+
     def press(self, x, y, button=LEFT):
         self.at(x, y)
         self.input.button(button, True)

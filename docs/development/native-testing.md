@@ -144,6 +144,64 @@ Windows synthetic input bypasses key handlers and cannot start a native drag; us
 See [Optional desktop observations](../manual-tests.md) for human usability and additional
 platform observations.
 
+## Ordinary-use walk
+
+From a clean checkout with Docker, measure the candidate's sheet list at human speed:
+
+```sh
+python tools/linux_integration.py current-26.8 --ordinary-use --skip-build
+```
+
+The runner builds the checkout's OXT and uses the pinned Linux lab, building its image if a
+matching one is missing. Run the four cases together, with about 25 minutes available and the lab
+otherwise quiet. Each case opens a fresh private LibreOffice profile and synthetic workbook.
+The container runs offline and copies its results out when it exits, also after a failure or an
+interruption such as Ctrl+C. It has no writable host mount, so this mode also works with rootless
+or remapped Docker. There the container's user is a subordinate host user, which can read only
+what other users may: the checkout and the built OXT must be readable by others, as they are
+when created with the common umask `022`. Otherwise the container reports `Permission denied`.
+
+| VCL | Sheets | Seed | Steps |
+| --- | ---: | ---: | ---: |
+| gtk3 | 60 | 71 | 200 |
+| gtk3 | 60 | 72 | 200 |
+| gen | 60 | 73 | 200 |
+| gtk3 | 1,000 | 74 | 150 |
+
+The walk gives real XTEST mouse and key input, plus sheet renames through the document API.
+After each step it compares picks, sheet order, the rows shown, the viewed sheet, Calc's selected
+tabs, notices, dialogs, the list's focus and the undo depth with a gesture model. A right click
+must open a menu that Esc closes, a wheel turn must scroll the list its way unless it is already
+at that end, and a move button must be enabled exactly when its move would change the order.
+Just before the next input, and once more after the final step, the walk compares again, so a
+change that comes after a step's check still counts against that step. The final check looks
+for changed cells. The measured inputs include clicks on names, in the gutter, and below rows,
+modified clicks and navigation, double clicks, context clicks dismissed with Esc, middle clicks,
+wheel scrolling, moves from buttons and shortcuts, short drags and cancellations, and Undo after
+a list move. The walk uses the production pure order planner to predict moves. Its checks
+exercise the native delivery and application of those moves.
+
+Keep `test-results/current-26.8/ordinary-use-*/`. Its `walk-results.json` lists, for each case,
+whether it passed, the completed steps, the mismatches and what they disagreed on, changed
+cells, extension errors in the office log, a failed office startup or shutdown, how many inputs
+of each kind were drawn, and whether clicks below the rows were skipped because the list left
+too little space under its last row. Each case's directory holds `steps.jsonl`, with every
+step, late change and reset, including the order, view and undo depth a reset accepted, and
+`result.json`, with each mismatch's expected and observed state, both sheet orders, the rows
+shown, the recent inputs and its screenshot. A discrepancy or incomplete run exits nonzero after
+the runner has attempted all cases, with a message naming the results. Triage its artifacts
+against the
+[release bar](https://github.com/viell-dev/slop-calc-sheet-manager/blob/main/RELEASING.md#what-blocks-a-candidate-or-stable-release).
+Keep the original results and the same seeds when investigating. A seed replays the same inputs
+only until the product or the list's geometry first differs from the earlier run, because each
+input depends on the picks and on the rows shown.
+
+This measurement is manual and outside CI. It covers the pinned Linux build and two VCL
+backends. The list's keyboard cursor has no public observation, so the walk predicts it without
+comparing it. Other desktop platforms, overlapping input before the list settles, long drags and
+autoscroll, drops started from unpicked rows, menus beyond dismissal, type-ahead, Redo, hidden,
+protected and scenario sheets, and multiple real windows are outside the walk.
+
 ## Inspection workbooks
 
 To retain the synthetic performance workbooks for inspection, run the generator with the tested
