@@ -46,7 +46,7 @@ from focus_checks import (  # noqa: E402
     check_shortcuts,
     check_single_tap_after_client_pause,
 )
-from lab import Lab  # noqa: E402
+from lab import LIGHT_THEME_SETTINGS, Lab  # noqa: E402
 from menu_checks import (  # noqa: E402
     check_context_delete_targets,
     check_context_insert_targets_row,
@@ -235,15 +235,7 @@ def main():
                 backtrace=arguments.backtrace,
                 vcl=vcl,
                 # Match the theme-enabled GTK3 route that hid disabled labels (#166).
-                settings="""<?xml version="1.0" encoding="UTF-8"?>
-<oor:items xmlns:oor="http://openoffice.org/2001/registry">
-<item oor:path="/org.openoffice.Office.Common/Appearance">
-<prop oor:name="LibreOfficeTheme" oor:op="fuse"><value>1</value></prop>
-<prop oor:name="ApplicationAppearance" oor:op="fuse"><value>1</value></prop></item>
-<item oor:path="/org.openoffice.Office.UI/ColorScheme">
-<prop oor:name="CurrentColorScheme" oor:op="fuse">
-<value>COLOR_SCHEME_LIBREOFFICE_LIGHT</value></prop>
-</item></oor:items>""",
+                settings=LIGHT_THEME_SETTINGS,
             ) as (context, desktop, directory):
                 lab = Lab(context, desktop, directory, output)
                 result["list_calibrations"] = lab.calibrations  # Filled in place (#301).

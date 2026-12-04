@@ -47,6 +47,17 @@ LAYOUT_SECONDS = 5
 PLACEMENT_TOLERANCE = 10
 
 
+LIGHT_THEME_SETTINGS = """<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry">
+<item oor:path="/org.openoffice.Office.Common/Appearance">
+<prop oor:name="LibreOfficeTheme" oor:op="fuse"><value>1</value></prop>
+<prop oor:name="ApplicationAppearance" oor:op="fuse"><value>1</value></prop></item>
+<item oor:path="/org.openoffice.Office.UI/ColorScheme">
+<prop oor:name="CurrentColorScheme" oor:op="fuse">
+<value>COLOR_SCHEME_LIBREOFFICE_LIGHT</value></prop>
+</item></oor:items>"""
+
+
 class Tracker(unohelper.Base, XMouseMotionListener):
     """Records every position a window reports for the pointer, in its own coordinates."""
 

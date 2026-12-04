@@ -205,7 +205,13 @@ its platform inventory is not a requirement to make one person test every host.
    newest test build before the first stable release). Preparation, a reserved tag, and a draft do
    not hide them, including when publication fails or is abandoned.
 2. Run `python tools/check.py` and the relevant
-   [native LibreOffice checks](docs/development/native-testing.md). Apply the
+   [native LibreOffice checks](docs/development/native-testing.md). Before publishing each
+   candidate, run the [ordinary-use walk](docs/development/native-testing.md#ordinary-use-walk)
+   and record the revision, all seeds, completed steps and any mismatches in the release tracker.
+   Triage each mismatch against [what blocks a release](#what-blocks-a-candidate-or-stable-release).
+   Keep the first evidence and use the same inputs to investigate. Never rerun with new seeds to
+   get a pass. This is a manual measurement alongside the required CI and sweep.
+   Apply the
    [human-testing gate](#human-release-testing),
    link its assigned request and relevant open-defect dispositions in the preparation PR, and
    keep stable publication blocked until required human coverage and fixes are complete.

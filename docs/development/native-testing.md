@@ -144,6 +144,48 @@ Windows synthetic input bypasses key handlers and cannot start a native drag; us
 See [Optional desktop observations](../manual-tests.md) for human usability and additional
 platform observations.
 
+## Ordinary-use walk
+
+From a clean checkout with Docker, measure the candidate's sheet list at human speed:
+
+```sh
+python tools/linux_integration.py current-26.8 --ordinary-use --skip-build
+```
+
+The runner builds the checkout's OXT and uses the pinned Linux lab, building its image if a
+matching one is missing. Run the four cases together, with about 25 minutes available and the lab
+otherwise quiet. Each case opens a fresh private LibreOffice profile and synthetic workbook.
+The container runs offline and copies its results out when it exits. This mode also works with
+rootless Docker.
+
+| VCL | Sheets | Seed | Steps |
+| --- | ---: | ---: | ---: |
+| gtk3 | 60 | 71 | 200 |
+| gtk3 | 60 | 72 | 200 |
+| gen | 60 | 73 | 200 |
+| gtk3 | 1,000 | 74 | 150 |
+
+The walk gives real XTEST mouse and key input, plus sheet renames through the document API.
+It compares picks, sheet order, view, tabs, notices and dialogs with a gesture model after each
+step. Moves also check undo depth, and the final check looks for changed cells. The measured
+inputs include clicks on names, in the gutter, and below rows, modified clicks and navigation,
+double clicks, context clicks dismissed with Esc, middle clicks, wheel scrolling, moves from
+buttons and shortcuts, short drags and cancellations, and Undo after a list move. The walk uses
+the production pure order planner to predict moves. Its checks exercise the native delivery
+and application of those moves.
+
+Keep `test-results/current-26.8/ordinary-use-*/`. It holds the office version, the
+`walk-results.json` summary, each case's `steps.jsonl`, lifecycle logs, screenshots and, on a
+mismatch, the expected state, observed state and recent inputs. A discrepancy or incomplete run
+exits nonzero after the runner has attempted all cases. Triage its artifacts against the
+[release bar](https://github.com/viell-dev/slop-calc-sheet-manager/blob/main/RELEASING.md#what-blocks-a-candidate-or-stable-release).
+Keep the original results and the same seeds when investigating.
+
+This measurement is manual and outside CI. It covers the pinned Linux build and two VCL
+backends. Other desktop platforms, overlapping input before the list settles, long drags and
+autoscroll, drops started from unpicked rows, menus beyond dismissal, type-ahead, Redo, hidden,
+protected and scenario sheets, and multiple real windows are outside the walk.
+
 ## Inspection workbooks
 
 To retain the synthetic performance workbooks for inspection, run the generator with the tested

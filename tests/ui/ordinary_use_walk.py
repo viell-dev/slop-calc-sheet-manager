@@ -1,0 +1,662 @@
+"""A random walk of ordinary sheet-list input at human speed, compared with `model.Model`.
+
+Run via `tools/linux_integration.py --ordinary-use` in the private Xvfb lab. Observe only
+public UNO and send gestures through the shared XTEST and workbook helpers. Keep the candidate
+cases and pacing fixed. A mismatch retains the input, expected and actual state, and a
+screenshot, then attempts a reset so later steps still provide evidence. A reset accepts the
+current sheet order and view, while the independent final cell check still uses the fixture.
+"""
+
+import argparse
+import json
+import os
+import random
+import sys
+import time
+import traceback
+from pathlib import Path
+from typing import IO, Any
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path[:0] = [str(HERE), str(ROOT / "tests" / "integration"), str(ROOT / "src")]
+
+import sheet_list_view as view  # noqa: E402
+from com.sun.star.lang import IllegalArgumentException  # noqa: E402
+from lab import LIGHT_THEME_SETTINGS, Lab  # noqa: E402
+from ordinary_use_model import MOD1, SHIFT, Model  # noqa: E402
+from run import office_session  # noqa: E402
+from teardown import note_progress, stalled_callbacks  # noqa: E402
+from workbook import NATO, Workbook, native_dialog  # noqa: E402
+from xinput import MIDDLE, RIGHT  # noqa: E402
+
+from sheet_manager.reorder import Action  # noqa: E402
+
+MODS = {0: (), MOD1: ("Control_L",), SHIFT: ("Shift_L",), MOD1 | SHIFT: ("Control_L", "Shift_L")}
+CLICK_MODS = ([0, MOD1, SHIFT, MOD1 | SHIFT], [45, 25, 22, 8])
+KINDS = [
+    ("click", 30),
+    ("gutter", 8),
+    ("below", 2),
+    ("double", 4),
+    ("right", 3),
+    ("middle", 2),
+    ("key", 14),
+    ("drag", 9),
+    ("button", 6),
+    ("shortcut", 6),
+    ("undo", 4),
+    ("rename", 3),
+    ("wheel", 4),
+]
+KEYS = [
+    (("Up", 0), 3),
+    (("Down", 0), 3),
+    (("Up", SHIFT), 2),
+    (("Down", SHIFT), 2),
+    (("Up", MOD1), 1.5),
+    (("Down", MOD1), 1.5),
+    (("Up", MOD1 | SHIFT), 1),
+    (("Down", MOD1 | SHIFT), 1),
+    (("Home", 0), 1),
+    (("End", SHIFT), 0.7),
+    (("space", MOD1), 1.5),
+    (("a", MOD1), 0.7),
+]
+SHORTCUTS: list[tuple[tuple[str, Action], int]] = [
+    (("Up", "up"), 3),
+    (("Down", "down"), 3),
+    (("Home", "top"), 1),
+    (("End", "bottom"), 1),
+]
+GUTTER_X = (5, 8, 12, 16, 18)
+
+
+def sheet_names(count: int) -> list[str]:
+    return NATO[:count] + [f"Sheet {n}" for n in range(len(NATO) + 1, count + 1)]
+
+
+class Walk:
+    def __init__(self, lab: Lab, book: Workbook, log: IO[str], seed: int, sheets: int) -> None:
+        self.lab, self.book, self.log = lab, book, log
+        self.tree, self.context = book.tree, lab.context
+        self.rng = random.Random(seed)
+        self.count = sheets
+        self.model = Model(book.order(), book.active())
+        self.notice = view.footer_text(book.panel, "Why the sheet list")
+        self.timeout = 10 if sheets <= 100 else 30
+        self.steps = 0
+        self.renames = 0
+        self.mismatches: list[dict[str, Any]] = []
+        self.recent_inputs: list[dict[str, Any]] = []
+        size = self.tree.getOutputSize()
+        self.width = size.Width
+        self.below_gap = self.measure_below()
+
+    # Geometry
+
+    def node(self, row: int):
+        root = view.root(self.tree)
+        if root is None:
+            raise AssertionError("The sheet list lost its root")
+        return root.getChildAt(row)
+
+    def rect(self, row):
+        for _ in range(20):
+            try:
+                return self.tree.getNodeRect(self.node(row))
+            except IllegalArgumentException:  # A rebuild replaced the rows meanwhile.
+                time.sleep(0.2)
+        return self.tree.getNodeRect(self.node(row))
+
+    def visible(self, row: int) -> bool:
+        rect = self.rect(row)
+        height = self.tree.getOutputSize().Height
+        return rect.Y >= 0 and rect.Y + rect.Height <= height
+
+    def show(self, row):
+        """Scroll `row` into view if it is not; True if the view scrolled."""
+        if self.visible(row):
+            return False
+        for _ in range(20):
+            try:
+                self.tree.makeNodeVisible(self.node(row))
+                break
+            except IllegalArgumentException:
+                time.sleep(0.2)
+        else:
+            raise AssertionError(f"Could not show row {row} after rebuild")
+        time.sleep(0.3)
+        view.on_main_thread(self.context, lambda: None)
+        time.sleep(0.3)
+        return True
+
+    def show_with_margin(self, row, margin=3):
+        scrolled = False
+        for other in (max(0, row - margin), min(self.count - 1, row + margin), row):
+            scrolled = self.show(other) or scrolled
+        return scrolled
+
+    def first_visible(self):
+        rect = self.rect(0)
+        return max(0, -(rect.Y - 3) // max(1, rect.Height))
+
+    def measure_below(self):
+        """The pixels between the last row and the tree's bottom edge when scrolled to the end."""
+        self.show(self.count - 1)
+        rect = self.rect(self.count - 1)
+        gap = self.tree.getOutputSize().Height - (rect.Y + rect.Height)
+        self.show(0)
+        return gap
+
+    def point(self, row, x, fraction):
+        rect = self.rect(row)
+        return x, rect.Y + int(rect.Height * fraction)
+
+    # Drawing an input
+
+    def pick_row(self):
+        if self.rng.random() < 0.7:
+            row = self.model.row(self.model.cursor) + self.rng.randint(-12, 12)
+            return max(0, min(self.count - 1, row))
+        return self.rng.randrange(self.count)
+
+    def label_x(self):
+        return self.rng.randint(28, max(40, min(self.width - 30, 200)))
+
+    def draw(self) -> dict[str, Any]:
+        model = self.model
+        eligible = {
+            "below": self.below_gap >= 6,
+            "drag": bool(model.picked),
+            "button": bool(model.picked),
+            "shortcut": bool(model.picked),
+            "undo": model.can_undo(),
+        }
+        kinds = [(kind, weight) for kind, weight in KINDS if eligible.get(kind, True)]
+        kind = self.rng.choices([k for k, _ in kinds], [w for _, w in kinds])[0]
+        rng = self.rng
+        if kind in ("click", "gutter"):
+            mods = rng.choices(*CLICK_MODS)[0]
+            x = self.label_x() if kind == "click" else rng.choice(GUTTER_X)
+            return {
+                "kind": kind,
+                "row": self.pick_row(),
+                "mods": mods,
+                "x": x,
+                "frac": round(rng.uniform(0.3, 0.7), 2),
+            }
+        if kind == "below":
+            return {"kind": kind, "mods": rng.choices(*CLICK_MODS)[0], "x": self.label_x()}
+        if kind in ("double", "right", "middle"):
+            return {
+                "kind": kind,
+                "row": self.pick_row(),
+                "x": self.label_x(),
+                "frac": round(rng.uniform(0.3, 0.7), 2),
+            }
+        if kind == "key":
+            code, mods = rng.choices([k for k, _ in KEYS], [w for _, w in KEYS])[0]
+            return {"kind": kind, "key": code, "mods": mods}
+        if kind == "drag":
+            rows = sorted(model.row(name) for name in model.picked)
+            source = rng.choice(rows)
+            how = rng.choice(["on_source", "cancel", "drop"])
+            if how == "on_source":
+                target, fraction = source, rng.choice([0.25, 0.75])
+            elif how == "cancel":
+                target, fraction = source + rng.choice([-1, 1]) * rng.randint(2, 6), 0.5
+            else:
+                target = source + rng.choice([-1, 1]) * rng.randint(1, 8)
+                fraction = rng.choice([0.25, 0.75])
+            target = max(0, min(self.count - 1, target))
+            return {
+                "kind": kind,
+                "how": how,
+                "row": source,
+                "target": target,
+                "frac": fraction,
+                "x": self.label_x(),
+            }
+        if kind == "button":
+            return {"kind": kind, "action": rng.choice(["top", "up", "down", "bottom"])}
+        if kind == "shortcut":
+            key, action = rng.choices([k for k, _ in SHORTCUTS], [w for _, w in SHORTCUTS])[0]
+            return {"kind": kind, "key": key, "action": action}
+        if kind == "undo":
+            return {"kind": kind}
+        if kind == "rename":
+            if model.picked and rng.random() < 0.5:
+                row = model.row(rng.choice(sorted(model.picked)))
+            else:
+                row = self.pick_row()
+            return {"kind": kind, "row": row}
+        return {"kind": "wheel", "down": rng.random() < 0.5, "ticks": rng.randint(1, 4)}
+
+    # Performing an input, and what the model expects of it
+
+    def perform(self, step: dict[str, Any]) -> dict[str, Any]:
+        """Give the input with real input; update the model; return notes for the log."""
+        book, model, kind = self.book, self.model, step["kind"]
+        pointer = book.pointer
+        notes: dict[str, Any] = {}
+        if "row" in step:
+            step["name"] = model.order[step["row"]]
+        if kind in ("click", "gutter", "double", "right", "middle"):
+            notes["scrolled"] = self.show(step["row"])
+            x, y = self.point(step["row"], min(step["x"], self.width - 10), step["frac"])
+        else:
+            x, y = 0, 0
+        if kind in ("click", "gutter"):
+            pointer.click(x, y, modifiers=MODS[step["mods"]])
+            model.click(step["row"], step["mods"])
+        elif kind == "below":
+            notes["scrolled"] = self.show(self.count - 1)
+            rect = self.rect(self.count - 1)
+            gap = self.tree.getOutputSize().Height - (rect.Y + rect.Height)
+            if gap < 6:
+                raise AssertionError(f"The measured area below the list shrank to {gap} pixels")
+            notes["gap"] = gap
+            pointer.click(
+                min(step["x"], self.width - 10),
+                rect.Y + rect.Height + gap // 2,
+                modifiers=MODS[step["mods"]],
+            )
+        elif kind == "double":
+            pointer.click(x, y, pause=0.02)
+            pointer.click(x, y)
+            model.double(step["row"])
+        elif kind == "right":
+            before = self.lab.input.popup_windows()
+            pointer.click(x, y, button=RIGHT, pause=0.6)
+            notes["menu_opened"] = bool(self.lab.input.popup_windows() - before)
+            self.lab.input.tap("Escape", pause=0.5)
+            notes["menu_left_open"] = bool(self.lab.input.popup_windows() - before)
+        elif kind == "middle":
+            pointer.click(x, y, button=MIDDLE)
+        elif kind == "key":
+            notes["focus_before"] = bool(self.tree.hasFocus())
+            self.lab.input.tap(step["key"], MODS[step["mods"]], pause=0.6)
+            model.key(step["key"], step["mods"])
+        elif kind == "drag":
+            notes.update(self.drag(step))
+        elif kind == "button":
+            notes.update(self.button(step))
+        elif kind == "shortcut":
+            notes["focus_before"] = bool(self.tree.hasFocus())
+            notes["moved"] = model.move(step["action"])
+            self.lab.input.tap(step["key"], ("Alt_L",), pause=0.6)
+        elif kind == "undo":
+            notes["focus_before"] = bool(self.tree.hasFocus())
+            self.lab.input.tap("z", ("Control_L",), pause=0.6)
+            model.undo_move()
+        elif kind == "rename":
+            self.renames += 1
+            old = model.order[step["row"]]
+            base = old.split(" ~")[0]
+            new = f"{base} ~{self.renames}"
+            step["new"] = new
+            book.document.getSheets().getByIndex(step["row"]).setName(new)
+            model.rename(step["row"], new)
+            time.sleep(0.3)
+        elif kind == "wheel":
+            first = self.first_visible()
+            rows = max(1, self.tree.getOutputSize().Height // max(1, self.rect(0).Height))
+            row = min(self.count - 1, first + rows // 2)
+            x, y = self.point(row, 60, 0.5)
+            pointer.wheel(x, y, down=step["down"], ticks=step["ticks"])
+            notes["first_visible"] = [first, self.first_visible()]
+        else:
+            raise ValueError(kind)
+        return notes
+
+    def drag(self, step: dict[str, Any]) -> dict[str, Any]:
+        model, pointer = self.model, self.book.pointer
+        source, target = step["row"], step["target"]
+        notes: dict[str, Any] = {"scrolled": self.show_with_margin(target)}
+        notes["scrolled"] = self.show_with_margin(source) or notes["scrolled"]
+        if not (self.visible(source) and self.visible(target)):
+            raise AssertionError(f"Drag source {source} and target {target} are not both visible")
+        x = min(step["x"], self.width - 10)
+        start = self.point(source, x, 0.5)
+        end = self.point(target, x, step["frac"])
+        notes["points"] = [start, end]
+        pointer.press(*start)
+        try:
+            pointer.glide(start, (start[0], start[1] + 12))
+            pointer.glide((start[0], start[1] + 12), end)
+            time.sleep(0.4)
+            if step["how"] == "cancel":
+                self.lab.input.tap("Escape", pause=0.3)
+        finally:
+            pointer.release()
+        time.sleep(1.0)
+        model.press_drag(source)
+        if step["how"] != "cancel":
+            gap = target + (1 if step["frac"] >= 0.5 else 0)
+            notes["gap"] = gap
+            notes["moved"] = model.move("drop", gap)
+        return notes
+
+    def button(self, step: dict[str, Any]) -> dict[str, Any]:
+        model, book = self.model, self.book
+        buttons = view.move_buttons(book.panel)
+        control = buttons[step["action"].capitalize()]
+        expected = bool(model.picked) and model.target(step["action"]) != model.order
+        deadline = time.monotonic() + 3
+        while bool(control.isEnabled()) != expected and time.monotonic() < deadline:
+            time.sleep(0.1)
+        notes = {"enabled": bool(control.isEnabled()), "enabled_expected": expected}
+        book.click_control(control)
+        notes["moved"] = model.move(step["action"])
+        return notes
+
+    # Observing and comparing
+
+    def observe(self, full):
+        book = self.book
+        seen: dict[str, Any] = {
+            "picks": book.selection(),
+            "order": book.order(),
+            "notice": self.notice.getText(),
+            "active": book.active(),
+        }
+        if full:
+            seen["tree"] = view.names(self.tree)
+            seen["tabs"] = book.calc_tabs()
+            seen["dialog"] = bool(native_dialog(book))
+            seen["focus"] = bool(self.tree.hasFocus())
+            seen["undo_steps"] = len(book.undo_titles())
+        return seen
+
+    def differences(self, seen, full):
+        model = self.model
+        wrong = []
+        if seen["picks"] != model.picks():
+            wrong.append("picks")
+        if seen["order"] != model.order:
+            wrong.append("order")
+        if seen["notice"]:
+            wrong.append("notice")
+        if seen["active"] != model.active:
+            wrong.append("active")
+        if full:
+            if seen["tree"] != model.order:
+                wrong.append("tree_rows")
+            if seen["tabs"] != [model.active]:
+                wrong.append("tabs")
+            if seen["dialog"]:
+                wrong.append("dialog")
+        return wrong
+
+    def settle(self, rows=False):
+        """Wait for the list's work, then a quiet half second; the full observation.
+
+        With `rows`, after a rename or a move, the wait includes the list's refresh showing the
+        rows: at 1,000 sheets the document changes at once and the rate-limited refresh later.
+        """
+        view.on_main_thread(self.context, lambda: None)
+        deadline = time.monotonic() + self.timeout
+        while True:
+            seen = self.observe(False)
+            done = not self.differences(seen, False)
+            if done and rows:
+                done = view.names(self.tree) == self.model.order
+            if done or time.monotonic() > deadline:
+                break
+            time.sleep(0.15)
+        time.sleep(0.5)
+        view.on_main_thread(self.context, lambda: None)
+        return self.observe(True)
+
+    def record(self, entry: dict[str, Any]) -> None:
+        self.log.write(json.dumps(entry) + "\n")
+        self.log.flush()
+
+    # The walk
+
+    def start(self):
+        """Pick the first row with a plain click: the walk's start and its reset state."""
+        self.show(0)
+        x, y = self.point(0, 60, 0.5)
+        self.book.pointer.click(x, y)
+        self.model.click(0, 0)
+        seen = self.settle()
+        wrong = self.differences(seen, True)
+        self.record(
+            {"step": "start", "expected": self.model.state(), "seen": brief(seen), "wrong": wrong}
+        )
+        return not wrong
+
+    def step(self, index: int) -> bool:
+        note_progress()
+        started = time.monotonic()
+        before = self.observe(False)
+        late = self.differences(before, False)
+        if late:  # A change after the previous step's check: the previous step's.
+            self.mismatch(index - 1, {"kind": "late"}, before, late, {})
+            if not self.reset(index):
+                return False
+        item = self.draw()
+        undo_before = len(self.book.undo_titles())
+        try:
+            notes = self.perform(item)
+        except Exception:
+            self.record({"step": index, "input": item, "error": traceback.format_exc()})
+            raise
+        seen = self.settle(rows=bool(notes.get("moved")) or item["kind"] in ("rename", "undo"))
+        wrong = self.differences(seen, True)
+        if item["kind"] in ("button", "shortcut", "drag") and "moved" in notes:
+            wanted = undo_before + (1 if notes["moved"] else 0)
+            if seen["undo_steps"] != wanted:
+                wrong.append("undo_steps")
+        if item["kind"] == "undo" and seen["undo_steps"] != undo_before - 1:
+            wrong.append("undo_steps")
+        if item["kind"] == "button" and notes.get("enabled") != notes.get("enabled_expected"):
+            wrong.append("button_enabled")
+        if notes.get("menu_left_open"):
+            wrong.append("menu_left_open")
+        entry = {
+            "step": index,
+            "input": item,
+            "notes": notes,
+            "expected": self.model.state(),
+            "seen": brief(seen),
+            "wrong": wrong,
+            "seconds": round(time.monotonic() - started, 2),
+        }
+        if notes.get("moved") or item["kind"] in ("undo", "rename") or wrong:
+            entry["expected_order"] = self.model.order
+            entry["seen_order"] = seen["order"]
+            if seen["tree"] != seen["order"]:
+                entry["seen_tree"] = seen["tree"]
+        self.record(entry)
+        self.recent_inputs.append(item)
+        if len(self.recent_inputs) > 12:
+            self.recent_inputs.pop(0)
+        self.steps = index
+        if wrong:
+            self.mismatch(index, item, seen, wrong, notes)
+            return self.reset(index)
+        return True
+
+    def mismatch(self, index, item, seen, wrong, notes):
+        name = f"mismatch-{index:04d}"
+        evidence = {
+            "step": index,
+            "input": item,
+            "wrong": wrong,
+            "expected": self.model.state(),
+            "seen": brief(seen),
+            "notes": notes,
+            "last_steps": self.recent_inputs[:],
+        }
+        try:
+            self.lab.screenshot(name)
+            evidence["screenshot"] = f"{name}.png"
+        except Exception:
+            evidence["screenshot_error"] = traceback.format_exc()
+        self.mismatches.append(evidence)
+        print(f"MISMATCH at step {index}: {wrong} after {item}", flush=True)
+
+    def reset(self, index):
+        """Clear the input and the notice, take the document's order, click the first row."""
+        lab = self.lab
+        lab.input.release_held()
+        lab.input.tap("Escape", pause=0.4)
+        if native_dialog(self.book):
+            lab.screenshot(f"dialog-{index:04d}")
+            return False
+        deadline = time.monotonic() + 16
+        while self.notice.getText() and time.monotonic() < deadline:
+            time.sleep(0.3)
+        self.model.resync(self.book.order(), self.book.active())
+        ok = self.start()
+        self.record({"step": f"reset-after-{index}", "ok": ok})
+        if not ok:
+            print(f"Reset after step {index} failed; ending the run", flush=True)
+        return ok
+
+
+def brief(seen):
+    """The observation without the long lists, which the step logs separately."""
+    return {key: value for key, value in seen.items() if key not in ("order", "tree")}
+
+
+# Keep the release measurement comparable with #360.
+CASES = (
+    ("gtk3", 60, 71, 200),
+    ("gtk3", 60, 72, 200),
+    ("gen", 60, 73, 200),
+    ("gtk3", 1000, 74, 150),
+)
+
+
+def check_cells(book: Workbook) -> list[str]:
+    """The first fixture sheet has text at A1, even if the walk renamed or moved it."""
+    unexpected: list[str] = []
+    markers: list[str] = []
+    sheets = book.document.getSheets()
+    for index in range(sheets.getCount()):
+        sheet = sheets.getByIndex(index)
+        cursor = sheet.createCursor()
+        cursor.gotoEndOfUsedArea(False)
+        address = cursor.getRangeAddress()
+        formula = sheet.getCellByPosition(0, 0).getFormula()
+        name = str(sheet.getName())
+        if formula == "keep":
+            markers.append(name)
+        if (address.EndColumn, address.EndRow) != (0, 0) or formula not in ("", "keep"):
+            unexpected.append(f"Unexpected content on {name}")
+    expected = [name for name in book.order() if name.split(" ~", 1)[0] == NATO[0]]
+    if len(expected) != 1 or markers != expected:
+        unexpected.append(f"Expected the fixture marker on {expected}, found it on {markers}")
+    return unexpected
+
+
+def write_json(path: Path, record: dict[str, Any]) -> None:
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+
+
+def walk(
+    lab: Lab, output: Path, seed: int, sheets: int, steps: int, result: dict[str, Any]
+) -> bool:
+    started = time.monotonic()
+    book = Workbook(lab, f"walk-{sheets}", sheet_names(sheets))
+    result["workbook_seconds"] = round(time.monotonic() - started, 1)
+    result["calibrations"] = lab.calibrations
+    lab.screenshot("panel")
+    with (output / "steps.jsonl").open("w", encoding="utf-8", buffering=1) as log:
+        walker = Walk(lab, book, log, seed, sheets)
+        result["tree_width"] = walker.width
+        result["below_gap"] = walker.below_gap
+        result["mismatches"] = walker.mismatches
+        walk_started = time.monotonic()
+        try:
+            if not walker.start():
+                result["start_failed"] = True
+                return False
+            for index in range(1, steps + 1):
+                if not walker.step(index) or stalled_callbacks():
+                    result["ended_early"] = index
+                    break
+                if index % 10 == 0:
+                    write_json(output / "result.json", result | {"steps_completed": walker.steps})
+                    count = len(walker.mismatches)
+                    print(f"Seed {seed}, step {index}: {count} mismatches", flush=True)
+            if stalled_callbacks():
+                return False
+            lab.screenshot("end")
+            result["content_errors"] = check_cells(book)
+            return walker.steps == steps and not walker.mismatches and not result["content_errors"]
+        finally:
+            result["steps_completed"] = walker.steps
+            result["walk_seconds"] = round(time.monotonic() - walk_started, 1)
+            write_json(output / "result.json", result)
+            if not stalled_callbacks():
+                book.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--program", type=Path, required=True)
+    parser.add_argument("--oxt", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    arguments = parser.parse_args()
+    output = Path(arguments.output).resolve()
+    os.environ["PATH"] = str(HERE) + os.pathsep + os.environ["PATH"]
+    cases: list[dict[str, Any]] = []
+    for vcl, sheets, seed, steps in CASES:
+        case_output = output / f"{vcl}-{sheets}-seed-{seed}"
+        case_output.mkdir(parents=True)
+        os.environ["SHEET_MANAGER_URI_LOG"] = str(case_output / "opened-uris.txt")
+        result: dict[str, Any] = {
+            "vcl": vcl,
+            "sheets": sheets,
+            "seed": seed,
+            "steps_planned": steps,
+        }
+        passed = False
+        try:
+            with office_session(
+                arguments.program.resolve(),
+                arguments.oxt.resolve(),
+                case_output,
+                result,
+                headless=False,
+                vcl=vcl,
+                settings=LIGHT_THEME_SETTINGS,
+                startup_attempts=1,
+            ) as (context, desktop, directory):
+                try:
+                    lab = Lab(context, desktop, directory, case_output)
+                    passed = walk(lab, case_output, seed, sheets, steps, result)
+                except Exception:
+                    # Preserve the PyUNO traceback before office_session shuts down.
+                    result["error"] = traceback.format_exc()
+        except Exception:
+            result["session_error"] = traceback.format_exc()
+        logs = "".join(
+            path.read_text("utf-8", "replace") for path in case_output.glob("soffice-*.log")
+        )
+        result["extension_errors"] = logs.count("Sheet Manager: ")
+        result["pass"] = passed and not result["extension_errors"] and "session_error" not in result
+        write_json(case_output / "result.json", result)
+        for key in ("error", "session_error"):
+            if key in result:
+                print(result[key], file=sys.stderr)
+        cases.append(
+            {
+                **{key: result[key] for key in ("vcl", "sheets", "seed", "steps_planned", "pass")},
+                "steps_completed": result.get("steps_completed", 0),
+                "mismatches": len(result.get("mismatches", [])),
+                "evidence": case_output.name,
+            }
+        )
+        write_json(output / "walk-results.json", {"cases": cases})
+    print(json.dumps(cases, indent=2), flush=True)
+    return int(not all(case["pass"] for case in cases))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -5,14 +5,16 @@
 # Never mount a host display socket or use an existing office profile. The Windows MSI installer,
 # `ci/install-windows.ps1`, is only for disposable CI runners; developer machines use their
 # existing installation.
-# Artifact mounts require direct UID/GID mapping. Refuse rootless and userns-remap daemons
-# before building rather than weakening the container user or the host directory permissions.
+# Writable artifact mounts require direct UID/GID mapping. The manual ordinary-use measurement
+# copies its results out of the stopped container, so it can also run with remapped UIDs.
 
 import argparse
 import hashlib
 import json
 import os
 import subprocess
+import tempfile
+from pathlib import Path
 from typing import cast
 
 if __package__:
@@ -41,6 +43,22 @@ def require_supported_docker() -> None:
             )
 
 
+def run_ordinary_use(command: list[str], output: Path) -> None:
+    created = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True)
+    container = created.stdout.strip()
+    try:
+        started = subprocess.run(["docker", "start", "--attach", container], check=False)
+        subprocess.run(
+            ["docker", "cp", f"{container}:/tmp/sheet-manager-results/.", str(output)],
+            check=True,
+        )
+        started.check_returncode()
+    finally:
+        subprocess.run(
+            ["docker", "rm", "--force", container], check=False, stdout=subprocess.DEVNULL
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lane", choices=["minimum", "current-26.2", "current-26.8", "unsupported"])
@@ -53,6 +71,9 @@ def main() -> None:
     )
     parser.add_argument(
         "--ui", action="store_true", help="Run the real-input UI tests with gtk3 and gen instead"
+    )
+    parser.add_argument(
+        "--ordinary-use", action="store_true", help="Measure the four release-candidate walks"
     )
     arguments = parser.parse_args()
     if arguments.soak is not None and not 1 <= arguments.soak <= 100:
@@ -70,13 +91,23 @@ def main() -> None:
         or arguments.screenshot
     ):
         parser.error("--ui requires a supported lane and no --sessions, --soak, or --screenshot")
+    if arguments.ordinary_use and (
+        arguments.lane != "current-26.8"
+        or arguments.ui
+        or arguments.sessions
+        or arguments.soak is not None
+        or arguments.screenshot
+        or arguments.backtrace
+    ):
+        parser.error("--ordinary-use requires current-26.8 and runs on its own")
     if os.name == "posix":
         uid, gid = os.getuid(), os.getgid()
         if uid == 0:
             raise SystemExit("Run the integration helper as an unprivileged host user")
     else:
         uid, gid = 1000, 1000
-    require_supported_docker()
+    if not arguments.ordinary_use:
+        require_supported_docker()
     pin = read_pin(arguments.lane)
     fingerprint = hashlib.sha256(
         (ROOT / "ci/Dockerfile").read_bytes()
@@ -113,21 +144,26 @@ def main() -> None:
     package = build(ROOT / "dist")
     output = ROOT / "test-results" / arguments.lane
     output.mkdir(parents=True, exist_ok=True)
+    if arguments.ordinary_use:
+        output = Path(tempfile.mkdtemp(prefix="ordinary-use-", dir=output))
+        print(f"Ordinary-use results: {output}", flush=True)
     # Docker Desktop and Linux both accept these argument-array mounts; no shell quoting.
     # xvfb-run waits for a readiness signal; keep its shell away from PID 1's signal semantics.
-    command = ["docker", "run", "--rm", "--init", "--network", "none", "--shm-size", "512m"]
-    if os.name == "posix":
+    command = ["docker", "create"] if arguments.ordinary_use else ["docker", "run", "--rm"]
+    command.extend(["--init", "--network", "none", "--shm-size", "512m"])
+    if os.name == "posix" and not arguments.ordinary_use:
         command.extend(["--user", f"{uid}:{gid}"])
     command.extend(["--env", "HOME=/tmp/sheet-manager-home"])
     # Lowered stall limits and deadlines reach the runners, to try the stall watch (#45).
     for name in ("SHEET_MANAGER_STALL_SECONDS", "SHEET_MANAGER_DEADLINE_SECONDS"):
         if name in os.environ:
             command.extend(["--env", f"{name}={os.environ[name]}"])
-    for source, destination, readonly in (
-        (ROOT, "/work", True),
-        (package, "/packages/extension.oxt", True),
-        (output, "/results", False),
-    ):
+    mounts = [(ROOT, "/work", True), (package, "/packages/extension.oxt", True)]
+    if arguments.ordinary_use:
+        command.extend(["--env", "SHEET_MANAGER_LAB_RESULTS=/tmp/sheet-manager-results"])
+    else:
+        mounts.append((output, "/results", False))
+    for source, destination, readonly in mounts:
         command.extend(
             [
                 "--mount",
@@ -136,6 +172,9 @@ def main() -> None:
             ]
         )
     command.append(image)
+    if arguments.ordinary_use:
+        run_ordinary_use([*command, "--ordinary-use"], output)
+        return
     if arguments.lane == "unsupported":
         command.append("--expect-refusal")
     elif arguments.ui:

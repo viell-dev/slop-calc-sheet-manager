@@ -208,6 +208,12 @@ Accessibility evidence and limits are in
 [#83](https://github.com/viell-dev/slop-calc-sheet-manager/issues/83) and
 [#133](https://github.com/viell-dev/slop-calc-sheet-manager/issues/133).
 
+The [ordinary-use walk](./development/native-testing.md#ordinary-use-walk) supplements these fixed
+checks before candidate publication. It measures 750 seeded gestures in the pinned Linux lab,
+including a 1,000-sheet workbook, and compares public UNO observations with a gesture model.
+Its timing, scenarios and platforms bound the evidence. Mismatches are triaged against the
+release bar, with the original seed and evidence retained. It does not gate CI.
+
 ## Performance measurements
 
 Pure planning has a regression budget of five seconds of process CPU time at 10,000 sheets for
