@@ -101,7 +101,7 @@ directly, under Calc's own names:
 | Delete Sheet… | Every target: Calc asks first when a sheet holds data |
 | Rename Sheet… | One sheet |
 | Hide Sheet | Every target, while another sheet stays visible |
-| Tab Color… <Unreleased /> | Every target, using Calc's color dialog. Calc keeps the targeted tabs selected and one Undo restores their previous colors |
+| Tab Color… <Unreleased /> | Every target, using Calc's color dialog |
 
 A command is unavailable where it cannot act on exactly its targets: Insert and Rename when the
 menu targets several sheets, every command for hidden sheets, and Delete and Tab Color if any
@@ -123,7 +123,7 @@ runs and a message explains why. Calc's selected tabs are then set to exactly th
 stays on them afterwards, except for Hide Sheet below, even if you cancel the command's dialog.
 If Calc reports an error once the command has started, Calc also stays on the targets
 and a message asks you to check them. Insert Sheet and Rename Sheet apply to the viewed sheet
-when you confirm them. When several sheets were targeted, they stay grouped and the footer shows
+when you confirm them. One Undo of Tab Color restores the previous color of each target. When several sheets were targeted, they stay grouped and the footer shows
 the group. Built-in commands keep Calc's confirmation and undo behaviour. Opening the menu leaves
 the list's picks unchanged; a command's result can still clear them under the sheet-identity
 rules, such as when a picked sheet is renamed or deleted.
