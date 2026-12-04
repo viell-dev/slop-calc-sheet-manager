@@ -208,12 +208,13 @@ its platform inventory is not a requirement to make one person test every host.
 2. Run `python tools/check.py` and the relevant
    [native LibreOffice checks](docs/development/native-testing.md). Before publishing each
    candidate, run the [ordinary-use walk](docs/development/native-testing.md#ordinary-use-walk)
-   and record the revision, all seeds, completed steps and any mismatches in the release tracker.
-   Triage each mismatch against [what blocks a release](#what-blocks-a-candidate-or-stable-release).
-   Keep the first evidence and use the same inputs to investigate. Never rerun with new seeds to
-   get a pass. This is a manual measurement alongside the required CI and sweep.
-   Apply the
-   [human-testing gate](#human-release-testing),
+   on the exact commit to be published, and record that commit, the seeds, the completed steps
+   and any mismatches in the release tracker. Triage each mismatch against
+   [what blocks a release](#what-blocks-a-candidate-or-stable-release), keep the first evidence,
+   and investigate with the same inputs. The walk fixes its seeds: never change them, and never
+   rerun the walk to get a pass. A seed replays the same inputs only until the product or the
+   list's geometry first differs from an earlier run. This is a manual measurement alongside the
+   required CI and sweep. Apply the [human-testing gate](#human-release-testing),
    link its assigned request and relevant open-defect dispositions in the preparation PR, and
    keep stable publication blocked until required human coverage and fixes are complete.
    Complete the release review that

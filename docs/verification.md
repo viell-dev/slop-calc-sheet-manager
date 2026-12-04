@@ -21,9 +21,11 @@ Record run results, deliberate-break experiments and review findings in the owni
   Real XTEST input exercises native dispatch and drag behaviour that synthetic UNO input cannot.
 - **Documentation:** guide build, offline feed combination and rendered synthetic-history checks.
 
-The Linux lab requires direct UID/GID mapping for its writable results mount. The helper
-rejects rootless and daemon-level remapped Docker contexts before building. Verification
-receipts for rootful Linux, rootless Docker and Docker Desktop are tracked in
+Most Linux lab runs require direct UID/GID mapping for their writable results mount, and the
+helper rejects rootless and daemon-level remapped Docker contexts before building them. The
+ordinary-use walk and the live update check copy their results out of the container instead, so
+they also run with those contexts when the checkout and packages are readable by other users.
+Verification receipts for rootful Linux, rootless Docker and Docker Desktop are tracked in
 [#191](https://github.com/viell-dev/slop-calc-sheet-manager/issues/191).
 
 The required **Routine CI** aggregate checks every routine dependency on every PR and push to
@@ -211,9 +213,11 @@ Accessibility evidence and limits are in
 
 The [ordinary-use walk](./development/native-testing.md#ordinary-use-walk) supplements these fixed
 checks before candidate publication. It measures 750 seeded gestures in the pinned Linux lab,
-including a 1,000-sheet workbook, and compares public UNO observations with a gesture model.
+including a 1,000-sheet workbook. After every step, and again before the next input, it compares
+public UNO observations with a gesture model, including the list's focus, menus, wheel scrolling
+and the undo depth. The list's keyboard cursor has no public observation and is not compared.
 Its timing, scenarios and platforms bound the evidence. Mismatches are triaged against the
-release bar, with the original seed and evidence retained. It does not gate CI.
+release bar, with the original seeds and evidence retained. It does not gate CI.
 
 ## Performance measurements
 
