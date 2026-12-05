@@ -8,6 +8,9 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 - Set the tab colour of the right-clicked sheet or the picked sheets with **Tab Color…** in the
   list's context menu, using Calc's own dialog and Undo. Several targeted sheets stay grouped in
   Calc afterwards, and the footer says so.
+- In shared spreadsheets, disable **Rename Sheet…** and **Tab Color…** with an explanation
+  before the commands are chosen
+  ([#379](https://github.com/viell-dev/slop-calc-sheet-manager/issues/379)).
 - With LibreOffice's gtk3 interface, a quick, short drag of several hundred picked sheets stays a
   drag. A press on a picked row made the list write every pick to the tree again while the button
   was down, which kept LibreOffice busy long enough to miss the drag, and the release then picked

@@ -78,7 +78,7 @@ class Calc:
         self.active = active
         self.tabs = list(tabs)
         self.refuse_selection = False
-        self.readonly = self.protected = self.recording = False
+        self.readonly = self.protected = self.recording = self.shared = False
         self.dispatched: list[str] = []
         self.enabled = True
         self.lookup_aliases: dict[str, str] = {}
@@ -138,10 +138,11 @@ class Calc:
             isReadonly=lambda: self.readonly,
             isProtected=lambda: self.protected,
             getPropertyValue=self.property,
+            createInstance=lambda service: SimpleNamespace(getPropertyValue=self.property),
         )
 
     def property(self, name: str) -> object:
-        return self.recording if name == "RecordChanges" else None
+        return {"RecordChanges": self.recording, "IsDocumentShared": self.shared}.get(name)
 
     def snapshot(self) -> SimpleNamespace:
         return SimpleNamespace(
@@ -646,6 +647,11 @@ def test_failed_restoration_is_reported_with_the_refusal() -> None:
         (DELETE, ["Bravo", "Delta"], "protected", "Protected sheets cannot be deleted."),
         (DELETE, ["Delta"], "recording", "while changes are being recorded"),
         (RENAME, ["Delta"], "recording", ""),
+        (RENAME, ["Delta"], "shared", "renamed in a shared spreadsheet"),
+        (TAB_COLOR, ["Bravo", "Delta"], "shared", "changed in a shared spreadsheet"),
+        (INSERT, ["Delta"], "shared", ""),
+        (HIDE, ["Delta"], "shared", ""),
+        (DELETE, ["Delta"], "shared", "while changes are being recorded"),
         (TAB_COLOR, ["Bravo", "Delta"], None, ""),
         (TAB_COLOR, ["Bravo", "Delta"], "protected", "cannot be changed for protected sheets"),
         (TAB_COLOR, ["Delta", "Bravo"], "protected", "cannot be changed for protected sheets"),
@@ -670,6 +676,8 @@ def test_command_refusal(item: int, picked: list[str], setup: str | None, expect
         calc.by_name("Delta").protected = True
     elif setup == "recording":
         calc.recording = True
+    elif setup == "shared":
+        calc.shared = calc.recording = True
     elif setup == "readonly":
         calc.readonly = True
     elif setup == "structure":
