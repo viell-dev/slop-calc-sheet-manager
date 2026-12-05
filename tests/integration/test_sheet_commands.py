@@ -574,6 +574,86 @@ def check_listener_changes(context, document):
     return evidence
 
 
+def check_shared_commands(context, desktop, directory):
+    """Reopen a synthetic ODS so Calc enters shared mode, then check its command route."""
+    provider = context.ServiceManager.createInstanceWithContext(
+        "com.sun.star.configuration.ConfigurationProvider", context
+    )
+    warnings = provider.createInstanceWithArguments(
+        "com.sun.star.configuration.ConfigurationUpdateAccess",
+        (prop("nodepath", "/org.openoffice.Office.Calc/Misc/SharedDocument"),),
+    )
+    path = (directory / "sheet-commands-shared.ods").as_uri()
+    prior_warning = warnings.getPropertyValue("ShowWarning")
+    warnings.setPropertyValue("ShowWarning", False)
+    warnings.commitChanges()
+    try:
+        seed_editable = make_book(desktop)
+        try:
+            seed_editable.RecordChanges = True
+            settings = seed_editable.createInstance("com.sun.star.document.Settings")
+            settings.setPropertyValue("IsDocumentShared", True)
+            seed_editable.storeAsURL(path, ())
+        except BaseException as failure:
+            close_after(context, seed_editable, failure)
+            raise
+        close_after(context, seed_editable)
+
+        document = desktop.loadComponentFromURL(path, "_blank", 0, ())
+        try:
+            return_state = shared_command_states(context, document)
+        except BaseException as failure:
+            close_after(context, document, failure)
+            raise
+        close_after(context, document)
+        return return_state
+    finally:
+        warnings.setPropertyValue("ShowWarning", prior_warning)
+        warnings.commitChanges()
+        warnings.dispose()
+
+
+def shared_command_states(context, document):
+    frame = document.CurrentController.Frame
+    assert not document.isReadonly() and document.RecordChanges
+    native = {}
+    for item, command in COMMANDS.items():
+        url, dispatcher = query_command(context, frame, command)
+        assert dispatcher is not None, command
+        native[item] = command_state(dispatcher, url)
+    assert native == {INSERT: True, DELETE: False, RENAME: False, HIDE: True, TAB_COLOR: False}
+
+    popup = states(context, document, ["Charlie"])
+    assert {item: popup[item][0] for item in COMMANDS} == native, popup
+    assert "recorded" in popup[DELETE][1], popup
+    select_tabs(context, frame, [0, 5])
+
+    def state():
+        return (
+            view_of(context, document),
+            identities(document),
+            document.Sheets.getByName("Charlie").TabColor,
+            list(document.UndoManager.AllUndoActionTitles),
+        )
+
+    before = state()
+    refusals = {}
+    for item, reason in ((RENAME, "renamed"), (TAB_COLOR, "tab color")):
+        message = popup[item][1]
+        assert reason in message and "shared" in message, popup
+
+        def invoke(item=item):
+            refusals[COMMANDS[item]] = run(context, document, item, ["Charlie"])
+
+        on_main_thread(context, invoke)
+        assert refusals[COMMANDS[item]] == message, refusals
+        assert state() == before, (before, state())
+    return {
+        "native_states": {COMMANDS[i]: enabled for i, enabled in native.items()},
+        "refusals": refusals,
+    }
+
+
 def exercise(context, desktop, directory, output):
     document = make_book(desktop)
     try:
@@ -591,4 +671,5 @@ def exercise(context, desktop, directory, output):
         raise
     close_after(context, document)
     result["hide_restoration_callbacks"] = check_hide_restoration_callbacks(context, desktop)
+    result["shared_commands"] = check_shared_commands(context, desktop, directory)
     return result

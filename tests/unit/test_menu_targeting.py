@@ -78,7 +78,7 @@ class Calc:
         self.active = active
         self.tabs = list(tabs)
         self.refuse_selection = False
-        self.readonly = self.protected = self.recording = False
+        self.readonly = self.protected = self.recording = self.shared = False
         self.dispatched: list[str] = []
         self.enabled = True
         self.lookup_aliases: dict[str, str] = {}
@@ -138,10 +138,15 @@ class Calc:
             isReadonly=lambda: self.readonly,
             isProtected=lambda: self.protected,
             getPropertyValue=self.property,
+            createInstance=self.create_instance,
         )
 
+    def create_instance(self, service: str) -> SimpleNamespace:
+        assert service == "com.sun.star.document.Settings"
+        return SimpleNamespace(getPropertyValue=self.property)
+
     def property(self, name: str) -> object:
-        return self.recording if name == "RecordChanges" else None
+        return {"RecordChanges": self.recording, "IsDocumentShared": self.shared}.get(name)
 
     def snapshot(self) -> SimpleNamespace:
         return SimpleNamespace(
@@ -511,6 +516,22 @@ def test_changes_made_by_code_calc_runs_before_dispatch_are_refused(when: str, c
         assert calc.view() == before, "The view from before the refused command was not restored"
 
 
+@pytest.mark.parametrize("item, picked", [(RENAME, ["Charlie"]), (TAB_COLOR, ["Charlie", "Echo"])])
+def test_sharing_started_during_command_state_check(item: int, picked: list[str]) -> None:
+    calc = fresh()
+    menu = bound_menu(calc)
+
+    def start_sharing() -> None:
+        calc.shared = calc.recording = True
+
+    calc.on_state = start_sharing
+    before = calc.view()
+    reason = menu.run(item, calc.snapshot(), picked, lambda: True)
+    assert "shared spreadsheet" in reason
+    assert not calc.dispatched
+    assert calc.view() == before
+
+
 @pytest.mark.parametrize("taken", ["partly", "exactly"])
 def test_sheet_moved_while_grouping(taken: str) -> None:
     """An activation listener moves a sheet while Calc selects the targets.
@@ -646,6 +667,11 @@ def test_failed_restoration_is_reported_with_the_refusal() -> None:
         (DELETE, ["Bravo", "Delta"], "protected", "Protected sheets cannot be deleted."),
         (DELETE, ["Delta"], "recording", "while changes are being recorded"),
         (RENAME, ["Delta"], "recording", ""),
+        (RENAME, ["Delta"], "shared", "renamed in a shared spreadsheet"),
+        (TAB_COLOR, ["Bravo", "Delta"], "shared", "changed in a shared spreadsheet"),
+        (INSERT, ["Delta"], "shared", ""),
+        (HIDE, ["Delta"], "shared", ""),
+        (DELETE, ["Delta"], "shared", "while changes are being recorded"),
         (TAB_COLOR, ["Bravo", "Delta"], None, ""),
         (TAB_COLOR, ["Bravo", "Delta"], "protected", "cannot be changed for protected sheets"),
         (TAB_COLOR, ["Delta", "Bravo"], "protected", "cannot be changed for protected sheets"),
@@ -670,6 +696,8 @@ def test_command_refusal(item: int, picked: list[str], setup: str | None, expect
         calc.by_name("Delta").protected = True
     elif setup == "recording":
         calc.recording = True
+    elif setup == "shared":
+        calc.shared = calc.recording = True
     elif setup == "readonly":
         calc.readonly = True
     elif setup == "structure":

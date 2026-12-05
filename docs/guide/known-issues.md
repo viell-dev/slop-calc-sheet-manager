@@ -37,6 +37,11 @@ If Sheet Manager does not work in an environment where it is expected to, please
   for the full guide and builds without that optional component. Header hover sizing is
   controlled by LibreOffice and its theme
   ([#81](https://github.com/viell-dev/slop-calc-sheet-manager/issues/81)).
+- **Shared spreadsheets.** <Unreleased /> Sheet Manager follows Calc's sharing restrictions for
+  Rename Sheet and Tab Color. Calc automatically records changes when sharing starts, which
+  also makes Delete Sheet and moves unavailable. Insert Sheet and Hide Sheet remain available
+  under their usual conditions
+  ([#379](https://github.com/viell-dev/slop-calc-sheet-manager/issues/379)).
 - **Unavailable menu actions.** Native popup rendering can hide disabled commands and move
   actions, and their help text. In the gen backend, use Down to highlight the first available
   entry; Home can leave no entry highlighted when the leading actions are unavailable. Alt move

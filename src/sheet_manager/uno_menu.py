@@ -21,7 +21,9 @@ This module owns context targeting, native tab grouping and restoration, and mov
 - `command_refusal` applies Calc's state rules to the targets, because Calc's command state
   describes its current tabs. Insert's "after" uses the last selected tab. Tab Color is
   available while recording changes. Calc silently skips protected members of a group, so
-  refuse the whole group if any target is protected (#212).
+  refuse the whole group if any target is protected (#212). Calc disables Rename and Tab Color
+  in shared spreadsheets. Insert and Hide remain available, and existing change-tracking checks
+  already cover Delete and moves (#379).
 - Delete refuses either sheet of a pair Calc's name lookup confuses (#138): Calc accepts the
   deletion but its Undo cannot recreate the name. Check every name against the live lookup,
   including unpicked sheets, so the first of a pair is protected too. This check runs again
@@ -152,6 +154,12 @@ def command_refusal(document, observed: Snapshot, item: int, picked: list[str]) 
             return tr("This document is read-only.")
         if document.isProtected():
             return tr("The document's sheet structure is protected.")
+        if item in (RENAME, TAB_COLOR):
+            settings = document.createInstance("com.sun.star.document.Settings")
+            if settings.getPropertyValue("IsDocumentShared"):
+                if item == RENAME:
+                    return tr("Sheets cannot be renamed in a shared spreadsheet.")
+                return tr("The tab color cannot be changed in a shared spreadsheet.")
         if item == RENAME and handles[picked[0]].isProtected():
             return tr("This sheet is protected.")
         if item == TAB_COLOR and any(handles[name].isProtected() for name in targets):
