@@ -655,11 +655,10 @@ def drag_list() -> tuple[Any, Any, Any, list[Any]]:
 
     `start_drag`, `refresh`, `_refresh`, `_current_picks`, `_picks_at`, `_origin_sheet`, the
     identity checks, the refresh schedule, the picks and `uno_reorder.is_current_as_reported` are
-    the shipped code;
-    Calc's sheets, the tree and the drag source are fakes. Work the list posts waits in the
-    returned queue, so a test can tell what ran inside the gesture listener from what ran when
-    the posted work arrived. VCL fires the gesture with the solar mutex released, so the fake
-    structure monitor fails the test if `start_drag` calls its `check()` (#284).
+    the shipped code; Calc's sheets, the tree and the drag source are fakes. Work the list posts
+    waits in the returned queue, so a test can tell what ran inside the gesture listener from what
+    ran when the posted work arrived. VCL fires the gesture with the solar mutex released, so the
+    fake structure monitor fails the test if `start_drag` calls its `check()` (#284).
     """
     owner, tabs, live = observer()
     queued: list[Any] = []
