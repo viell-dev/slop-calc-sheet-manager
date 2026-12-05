@@ -1,4 +1,4 @@
-"""Drag gestures that come before their press's listener, behind other input (#304, #318).
+"""Drag gestures that come before their press's listener, behind other input (#304, #318, #335).
 
 VCL recognizes a drag gesture within its handling of the pointer's motion (#264), so the gesture
 can come before its press's queued listener (#269). The gesture then carries the list's record of
@@ -22,6 +22,11 @@ picks, and a drop moved them. No drag starts then.
 - A press whose listener failed, wherever the failure fell, is left undecided by the mouse
   listener's guard, so that neither the gesture nor the release acts on it (#318). Neither does
   the gesture of a press during which the list dropped every pick.
+- A press that changes nothing in the tree, as in the gutter, leaves the picks shown, so an
+  earlier input's write that lands after it shows that input's picks with no row the user pressed.
+  A drag carries the picks only if the sheet under the gesture's origin, the press's position, is
+  one of them (#335). A drag from any pick carries every pick; one from a pick that a Ctrl+press
+  deselected, or from below the rows, carries nothing.
 
 The real list runs over the simulated peer of `list_peer`, with `start_drag` bound and the
 document's checks stubbed (`bind_drag`).

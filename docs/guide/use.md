@@ -318,7 +318,9 @@ refused in this way for:
 - a drag begun before the list has shown the click, key or typed letter just before it, or just as
   the rows move ([#295](https://github.com/viell-dev/slop-calc-sheet-manager/issues/295),
   [#304](https://github.com/viell-dev/slop-calc-sheet-manager/issues/304),
-  [#329](https://github.com/viell-dev/slop-calc-sheet-manager/issues/329));
+  [#329](https://github.com/viell-dev/slop-calc-sheet-manager/issues/329)), or, <Unreleased />
+  in later builds, begun on a row that its write no longer shows selected
+  ([#335](https://github.com/viell-dev/slop-calc-sheet-manager/issues/335));
 - a Ctrl+click, Ctrl+Space, right click, or Ctrl with a navigation key just as the list drops picks,
   just after another click or key that the list has not handled, or just after a selection made
   through assistive technology

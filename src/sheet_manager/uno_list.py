@@ -454,11 +454,25 @@ and leaves the tree as it is (Newer changes, #307): the drag carries the pressed
 nothing after Space or Ctrl+Space, whose toggle the tree shows only at its write. Toggle and
 range holds outlast such a write until a later write or take shows the picks and the cursor:
 until then a drag between a later press's listener and its write is refused, and a plain press
-while toggles are held picks its row alone. Still as on `main`, a refresh that keeps the rows and
-writes the picks between an earlier click's listener and the gesture writes that click's pick
-over the press's row, and the drag carries it (#323); and an
-earlier click's write that lands after a press that changed nothing, on a row a write had just
-shown selected, shows that click's pick over it, and the drag carries it (#335).
+while toggles are held picks its row alone.
+
+Last, a drag carries the picks only if the sheet under the gesture's origin is one of them
+(#335). VCL reports the press's own position as the origin, in the tree's pixels, as the press's
+mouse event has it (`ImplHandleMouseEvent`), and the gesture maps it through `_position`, as
+presses map, so it still reads only Python state. Otherwise no drag starts, and the press's
+listener decides the press. This refuses a write of an earlier input's picks that lands over a
+press that changed nothing in the tree, where `main` dragged that input's picks from a row the
+user did not pick: a refresh that keeps the rows and writes the picks between an earlier click's
+listener and the gesture (#323); an earlier click's write after a press on a row that a write
+had just shown selected; and a press in the gutter, which changes nothing natively (#342), whose
+gesture comes before its listener. It also refuses, where `main` dragged the other picks, a drag
+from a pick that a Ctrl+press has just deselected, and a drag from below the last row, which
+`main` refused only before the press's listener. A drag from any pick, in its label or its
+gutter, carries every pick. A write that lands after a press on a pick and before its gesture and
+shows the other picks with it is still carried, as when the release of an escaped drag (below)
+has narrowed the tree to the pressed row and its write shows the picks again: the drag carries
+what it would have carried without the race, and nothing tells it apart from an ordinary drag
+that comes before its press's listener.
 
 The release after a drag (#356). A plain press on a selected row leaves VCL's selection engine
 waiting for the button's release, which then selects that row alone (`WAIT_UPEVT`). A drag takes the
@@ -1039,7 +1053,8 @@ class SheetList:
     is refused and posts its refresh, whose tab sample must not run in the listener (#264). No
     drag starts while presses are held, while a toggle or range hold waits for its write or its
     posted end, while a write is queued over a change of the tree that no listener took, or for a
-    press its listener has not decided (#295, #304, #318, below).
+    press its listener has not decided (#295, #304, #318, below), and none from a row whose sheet
+    is not among the picks (`_origin_sheet`, #335).
 
     Collaborators, each owning its own state: `_refreshes` decides when to refresh
     (`refresh_schedule`), `_tabs` follows Calc's tabs and the sidebar (`uno_tabs`, for which this
@@ -3867,9 +3882,9 @@ class SheetList:
         picked = [ref.name for ref in self._picks_at(self._monitor.generation)]
         if self._origin_sheet(event) not in picked:
             # The sheet the user pressed is not among the picks: a write of an earlier input's
-            # picks landed over a press that changed nothing in the tree, or the press missed
-            # the tree's rows, deselected its own or was below them (#335). The press's listener
-            # decides the press.
+            # picks landed over a press that changed nothing in the tree, as in the gutter, or
+            # the press deselected its own row or was below the rows (#335). The press's
+            # listener decides the press.
             return
         if self.document.isReadonly() or self.document.isProtected():
             return

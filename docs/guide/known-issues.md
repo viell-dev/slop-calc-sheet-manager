@@ -81,18 +81,19 @@ If Sheet Manager does not work in an environment where it is expected to, please
   ([#323](https://github.com/viell-dev/slop-calc-sheet-manager/issues/323),
   [#334](https://github.com/viell-dev/slop-calc-sheet-manager/issues/334)). In later builds,
   <Unreleased /> a drag that begins on one of the earlier picks, which would have carried the others
-  with it, does not start: drag again. The other cases remain: a refresh or a typed letter, and a
-  drag begun just after a refresh
-  ([#323](https://github.com/viell-dev/slop-calc-sheet-manager/issues/323)) or while earlier clicks
-  wait ([#335](https://github.com/viell-dev/slop-calc-sheet-manager/issues/335), under **Quick
-  input**).
+  with it, does not start: drag again. <Unreleased /> Nor does a drag begun just after a refresh
+  that showed the earlier picks over the row you pressed
+  ([#335](https://github.com/viell-dev/slop-calc-sheet-manager/issues/335)). A refresh or a typed
+  letter within that moment can still use the earlier picks
+  ([#323](https://github.com/viell-dev/slop-calc-sheet-manager/issues/323)).
 - **Quick input.** <Unreleased since="0.0.11" /> A click, key or drag made before the list has handled
   the one before it, as while LibreOffice is busy, can be refused and clear the selection; repeat it.
   [Quick input](./use.md#when-the-list-clears-its-selection) lists the cases
   ([#294](https://github.com/viell-dev/slop-calc-sheet-manager/issues/294)). A drag begun while a
   click and another click or key before it are still waiting can carry the sheet that they picked
   instead of the one you pressed; it has been seen only in simulation, and one Undo restores the order
-  ([#335](https://github.com/viell-dev/slop-calc-sheet-manager/issues/335)).
+  ([#335](https://github.com/viell-dev/slop-calc-sheet-manager/issues/335)). <Unreleased /> Later
+  builds start a drag only from a picked sheet, so such a drag does not start: drag again.
 - **A quick short drag of many sheets on gtk3.** With several hundred sheets picked and
   LibreOffice's gtk3 interface, a drag that comes back to the row where it began within about a
   tenth of a second can act as a click on that row: only its sheet stays picked, and nothing moves.
