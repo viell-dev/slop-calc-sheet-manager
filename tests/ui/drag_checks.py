@@ -17,23 +17,26 @@ from sheet_manager.uno_calc import select_tabs
 
 
 def drag(book, source, target, fraction, *, hold=0.0, cancel=False, shot=None, modifiers=()):
+    """Press on `source` with `modifiers` held for the press alone, as a Ctrl+press then dragged:
+    held through the drop, Ctrl makes gen's drop a copy, which the list refuses."""
     start = book.point(source)
     end = book.point(target, fraction)
     for modifier in modifiers:
         book.lab.input.key(modifier, True)
     try:
         book.pointer.press(*start)
-        book.pointer.glide(start, (start[0], start[1] + 12))
-        book.pointer.glide((start[0], start[1] + 12), end)
-        time.sleep(0.4 + hold)
-        if shot:
-            book.lab.screenshot(shot)
-        if cancel:
-            book.lab.input.tap("Escape", pause=0.3)
-        book.pointer.release()
+        time.sleep(0.1 if modifiers else 0)
     finally:
         for modifier in reversed(modifiers):
             book.lab.input.key(modifier, False)
+    book.pointer.glide(start, (start[0], start[1] + 12))
+    book.pointer.glide((start[0], start[1] + 12), end)
+    time.sleep(0.4 + hold)
+    if shot:
+        book.lab.screenshot(shot)
+    if cancel:
+        book.lab.input.tap("Escape", pause=0.3)
+    book.pointer.release()
     time.sleep(1.0)
 
 
@@ -80,7 +83,8 @@ def check_drags_carry_the_pressed_sheet(book):
     VCL reports the press's own position as the drag gesture's origin, and the list maps it to a
     row as it maps presses. A drag from an unpicked row moves that sheet alone; a drag of three
     separate picks moves them all from each of them; both also with the list scrolled. A Ctrl+press
-    that deselects the middle one of three adjacent picks starts no drag, and nothing moves. An
+    that deselects the middle one of three adjacent picks, dragged with Ctrl released, starts no
+    drag, and nothing moves, where `main` moved the other two. An
     origin mapped to another row would refuse the first drags, or start the last one from a
     neighbouring pick.
     """
