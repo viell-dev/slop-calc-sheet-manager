@@ -41,6 +41,12 @@ def report(where: str) -> None:
         traceback.print_exc()
 
 
+def is_document_shared(document: Any) -> bool:
+    """Read Calc's sharing flag from the document settings."""
+    settings = document.createInstance("com.sun.star.document.Settings")
+    return bool(settings.getPropertyValue("IsDocumentShared"))
+
+
 def prop(name, value):
     item = PropertyValue()
     item.Name, item.Value = name, value

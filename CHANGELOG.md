@@ -5,6 +5,9 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## Unreleased
 
+- Disable **Rename Sheets…** in shared spreadsheets, where Calc can discard the new names on save
+  ([#387](https://github.com/viell-dev/slop-calc-sheet-manager/issues/387)).
+
 - Set the tab colour of the right-clicked sheet or the picked sheets with **Tab Color…** in the
   list's context menu, using Calc's own dialog and Undo. Several targeted sheets stay grouped in
   Calc afterwards, and the footer says so.

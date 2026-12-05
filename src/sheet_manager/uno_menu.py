@@ -84,6 +84,7 @@ from sheet_manager.selection import Ref
 from sheet_manager.uno_calc import (
     command_label,
     command_state,
+    is_document_shared,
     prop,
     query_command,
     report,
@@ -154,12 +155,10 @@ def command_refusal(document, observed: Snapshot, item: int, picked: list[str]) 
             return tr("This document is read-only.")
         if document.isProtected():
             return tr("The document's sheet structure is protected.")
-        if item in (RENAME, TAB_COLOR):
-            settings = document.createInstance("com.sun.star.document.Settings")
-            if settings.getPropertyValue("IsDocumentShared"):
-                if item == RENAME:
-                    return tr("Sheets cannot be renamed in a shared spreadsheet.")
-                return tr("The tab color cannot be changed in a shared spreadsheet.")
+        if item in (RENAME, TAB_COLOR) and is_document_shared(document):
+            if item == RENAME:
+                return tr("Sheets cannot be renamed in a shared spreadsheet.")
+            return tr("The tab color cannot be changed in a shared spreadsheet.")
         if item == RENAME and handles[picked[0]].isProtected():
             return tr("This sheet is protected.")
         if item == TAB_COLOR and any(handles[name].isProtected() for name in targets):

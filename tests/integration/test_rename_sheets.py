@@ -143,9 +143,22 @@ def check_menu_entry(context, desktop, directory):
             enabled, reason, _ = found[RENAME_SHEETS]
             evidence[case] = reason
             assert not enabled and expected[case] in reason, (case, found[RENAME_SHEETS])
-        document.RecordChanges = True
-        recorded = states(context, document, ["Charlie", "Delta"])
-        assert recorded[RENAME_SHEETS][0], "Calc renames while recording changes; so does this"
+        select_tabs(context, document.CurrentController.Frame, [0, 5])
+        before_view = view_of(context, document)
+        before_names = identities(document)
+        renames = [("Charlie", "New Charlie"), ("Delta", "New Delta")]
+        for recording in (False, True):
+            document.RecordChanges = recording
+            document.UndoManager.clear()
+            allowed = states(context, document, ["Charlie", "Delta"])
+            assert allowed[RENAME_SHEETS][:2] == (True, ""), (recording, allowed)
+            plan, result = rename(context, document, renames)
+            assert result.status == "done" and result.moves == len(renames), result
+            assert names(document) == list(plan.after)
+            assert view_of(context, document) == before_view
+            assert titles(document) == [TITLE]
+            document.UndoManager.undo()
+            assert identities(document) == before_names
         document.RecordChanges = False
         path = directory / "rename-sheets-readonly.ods"
         document.storeToURL(path.as_uri(), ())

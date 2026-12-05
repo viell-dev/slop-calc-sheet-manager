@@ -8,9 +8,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from sheet_manager.rename import quoted
+from sheet_manager.rename import Plan, plan_renames, quoted
 from sheet_manager.selection import Ref
-from tests.unit.source_methods import method
+from tests.unit.source_methods import function, method
 
 INSERT, DELETE, RENAME, HIDE, SHOW, TAB_COLOR = 2, 3, 4, 5, 1, 7
 COMMANDS = {
@@ -30,13 +30,7 @@ def _stale() -> str:
 
 def menu_function(name: str) -> Any:
     """A module-level function of uno_menu, without importing LibreOffice's modules."""
-    import ast
-
-    from tests.unit.source_methods import ROOT
-
-    tree = ast.parse((ROOT / MENU).read_text(encoding="utf-8"))
-    node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
-    namespace: dict[str, Any] = {
+    namespace = {
         "Snapshot": object,
         "tr": str,
         "quoted": quoted,
@@ -46,9 +40,11 @@ def menu_function(name: str) -> Any:
         "RENAME": RENAME,
         "HIDE": HIDE,
         "TAB_COLOR": TAB_COLOR,
+        "is_document_shared": function(
+            "src/sheet_manager/uno_calc.py", "is_document_shared", {"Any": Any}
+        ),
     }
-    exec(compile(ast.Module(body=[node], type_ignores=[]), MENU, "exec"), namespace)
-    return namespace[name]
+    return function(MENU, name, namespace)
 
 
 class Sheet:
@@ -721,6 +717,79 @@ def test_unverifiable_state_is_refused() -> None:
     document.isReadonly = broken
     reason = menu_function("command_refusal")(document, calc.snapshot(), RENAME, ["Delta"])
     assert reason == "Sheet Manager could not verify that this is safe."
+
+
+@pytest.mark.parametrize("recording, shared", [(False, False), (True, False), (True, True)])
+def test_batch_rename_popup_and_apply_recheck_sharing(recording: bool, shared: bool) -> None:
+    calc = fresh()
+    calc.recording, calc.shared = recording, shared
+    document = calc.document()
+    undo = Mock()
+    undo.isLocked.return_value = False
+    undo.getAllUndoActionTitles.return_value = ()
+    document.getUndoManager = Mock(return_value=undo)
+
+    def read_property(name: str) -> object:
+        return True if name == "IsUndoEnabled" else calc.property(name)
+
+    document.getPropertyValue = read_property
+    observed = calc.snapshot()
+    picked = ["Charlie", "Delta"]
+    reason = "Sheets cannot be renamed in a shared spreadsheet."
+    namespace: dict[str, Any] = {
+        "Any": Any,
+        "Snapshot": object,
+        "Plan": Plan,
+        "tr": str,
+        "_stale": _stale,
+        "is_document_shared": function(
+            "src/sheet_manager/uno_calc.py", "is_document_shared", {"Any": Any}
+        ),
+        "is_current": Mock(return_value=True),
+        "undo_steps": Mock(return_value=100),
+        "plan_renames": plan_renames,
+        "Result": Mock(),
+    }
+    adapter = "src/sheet_manager/uno_rename.py"
+    for name in ("_handles", "_refusal", "rename_refusal", "preflight", "apply_renames"):
+        namespace[name] = function(adapter, name, namespace)
+    popup = Mock()
+    rename_sheets = 6
+    add_commands = method(
+        MENU,
+        "SheetMenu",
+        "_add_commands",
+        {
+            **namespace,
+            "COMMANDS": COMMANDS,
+            "INSERT": INSERT,
+            "DELETE": DELETE,
+            "RENAME": RENAME,
+            "HIDE": HIDE,
+            "SHOW": SHOW,
+            "TAB_COLOR": TAB_COLOR,
+            "RENAME_SHEETS": rename_sheets,
+            "hidden_targets": Mock(return_value=[]),
+            "_labels": Mock(return_value=dict.fromkeys(COMMANDS, "Calc command")),
+            "command_label": Mock(return_value="Calc command"),
+            "command_refusal": Mock(return_value=""),
+        },
+    )
+    owner = SimpleNamespace(_context=object(), _document=document)
+    enabled = add_commands(owner, popup, observed, picked)
+    assert (rename_sheets in enabled) == (not shared)
+    popup.enableItem.assert_any_call(rename_sheets, not shared)
+    popup.setTipHelpText.assert_any_call(rename_sheets, reason if shared else "")
+
+    # Sharing can start after the popup accepted the command. Neither the dialog's
+    # preflight nor the apply path may reach the undo context or the sheet writes.
+    calc.shared = True
+    document.getUndoManager.reset_mock()
+    plan = plan_renames(calc.order(), [("Charlie", "One"), ("Delta", "Two")])
+    assert namespace["preflight"](owner._context, document, observed, plan) == reason
+    namespace["apply_renames"](owner._context, document, observed, plan)
+    namespace["Result"].assert_called_once_with("refused", reason)
+    document.getUndoManager.assert_not_called()
 
 
 def with_build(owner: SimpleNamespace) -> SimpleNamespace:
