@@ -118,8 +118,8 @@ Sheet are only there; see [Known issues](./known-issues.md).
 
 <Unreleased /> In a shared spreadsheet, Calc disables **Rename Sheet…** and **Tab Color…**.
 Sheet Manager disables them too. **Insert Sheet…** and **Hide Sheet** remain available when
-their usual conditions are met. Sharing turns on change recording, which disables **Delete
-Sheet…** and the move controls.
+their usual conditions are met. Sharing turns on change recording, which disables
+**Delete Sheet…** and the move controls.
 
 **Choosing a command.** <Unreleased since="0.0.5" /> Closing the menu without choosing anything
 changes nothing. A chosen command first checks its sheets again: if one was renamed, replaced or

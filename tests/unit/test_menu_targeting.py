@@ -138,8 +138,12 @@ class Calc:
             isReadonly=lambda: self.readonly,
             isProtected=lambda: self.protected,
             getPropertyValue=self.property,
-            createInstance=lambda service: SimpleNamespace(getPropertyValue=self.property),
+            createInstance=self.create_instance,
         )
+
+    def create_instance(self, service: str) -> SimpleNamespace:
+        assert service == "com.sun.star.document.Settings"
+        return SimpleNamespace(getPropertyValue=self.property)
 
     def property(self, name: str) -> object:
         return {"RecordChanges": self.recording, "IsDocumentShared": self.shared}.get(name)
@@ -510,6 +514,22 @@ def test_changes_made_by_code_calc_runs_before_dispatch_are_refused(when: str, c
     assert reason and not calc.dispatched, (when, change, reason)
     if change in ("protect", "hide"):
         assert calc.view() == before, "The view from before the refused command was not restored"
+
+
+@pytest.mark.parametrize("item, picked", [(RENAME, ["Charlie"]), (TAB_COLOR, ["Charlie", "Echo"])])
+def test_sharing_started_during_command_state_check(item: int, picked: list[str]) -> None:
+    calc = fresh()
+    menu = bound_menu(calc)
+
+    def start_sharing() -> None:
+        calc.shared = calc.recording = True
+
+    calc.on_state = start_sharing
+    before = calc.view()
+    reason = menu.run(item, calc.snapshot(), picked, lambda: True)
+    assert "shared spreadsheet" in reason
+    assert not calc.dispatched
+    assert calc.view() == before
 
 
 @pytest.mark.parametrize("taken", ["partly", "exactly"])
