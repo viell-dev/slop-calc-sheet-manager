@@ -644,11 +644,18 @@ class Handle:
         return False
 
 
+def from_alfa() -> Any:
+    """A drag gesture from a press on Alfa's row, the first: VCL reports the press's position as
+    its origin (#335)."""
+    return SimpleNamespace(DragOriginX=40, DragOriginY=ROW // 2)
+
+
 def drag_list() -> tuple[Any, Any, Any, list[Any]]:
     """A list showing Alfa, Bravo and Charlie with Alfa picked, wired for the real drag start.
 
-    `start_drag`, `refresh`, `_refresh`, `_current_picks`, `_picks_at`, the identity checks, the
-    refresh schedule, the picks and `uno_reorder.is_current_as_reported` are the shipped code;
+    `start_drag`, `refresh`, `_refresh`, `_current_picks`, `_picks_at`, `_origin_sheet`, the
+    identity checks, the refresh schedule, the picks and `uno_reorder.is_current_as_reported` are
+    the shipped code;
     Calc's sheets, the tree and the drag source are fakes. Work the list posts waits in the
     returned queue, so a test can tell what ran inside the gesture listener from what ran when
     the posted work arrived. VCL fires the gesture with the solar mutex released, so the fake
@@ -756,6 +763,8 @@ def drag_list() -> tuple[Any, Any, Any, list[Any]]:
     bind("_hold_toggles", {})
     bind("_current_picks", {"Ref": Ref})
     bind("_picks_at", {"Ref": Ref})
+    bind("_origin_sheet", {"RowGeometry": RowGeometry})
+    owner._position = (0, ROW)  # Where presses and the gesture's origin map the rows (#335).
     bind(
         "start_drag",
         {
@@ -798,7 +807,7 @@ def test_a_drag_on_stale_rows_is_refused_and_samples_tabs_only_in_its_posted_ref
         live.handles.append(Handle("Delta"))
         owner._monitor.generation = 1
     live.names = tuple(handle.name for handle in live.handles)
-    owner.start_drag(object())
+    owner.start_drag(from_alfa())
     live.invoke.assert_not_called()
     owner._theme.apply.assert_not_called()  # The sample's palette step did not run either.
     owner._drag_source.startDrag.assert_not_called()
@@ -818,7 +827,7 @@ def test_a_stale_drags_posted_refresh_does_nothing_once_the_list_is_disposed() -
     owner, tabs, live, queued = drag_list()
     live.handles[2].name = "Delta"
     live.names = ("Alfa", "Bravo", "Delta")
-    owner.start_drag(object())
+    owner.start_drag(from_alfa())
     owner._disposed = True
     tabs.dispose()
     queued.pop()()
@@ -828,7 +837,7 @@ def test_a_stale_drags_posted_refresh_does_nothing_once_the_list_is_disposed() -
 
 def test_a_drag_on_current_rows_starts_at_once_without_posting_or_sampling_tabs() -> None:
     owner, _, live, queued = drag_list()
-    event = object()
+    event = from_alfa()
     observed = owner._observed
     owner.start_drag(event)
     owner._drag_source.startDrag.assert_called_once()
@@ -1566,7 +1575,7 @@ def test_another_programs_edit_during_a_drag_gesture_leaves_its_later_edits_visi
     picked.getName = lambda: book.read("name", picked.name)
     book.edit_at = during
     book.edit = lambda: book.change("Insert Sheet", lambda names: names.append("Delta"))
-    owner.start_drag(object())
+    owner.start_drag(from_alfa())
     if book.edit is not None:
         book.run_edit()  # The gesture made no read of this kind.
     seen = monitor.generation  # As the next press captures it (`mouse_pressed`).
@@ -1591,7 +1600,7 @@ def test_a_change_reported_while_the_gesture_reads_an_unpicked_handle_refuses_th
     other.getName = lambda: book.read("name", other.name)
     book.edit_at = "name"
     book.edit = lambda: book.change("Insert Sheet", lambda names: names.append("Delta"))
-    owner.start_drag(object())
+    owner.start_drag(from_alfa())
     assert book.edit is None, "the gesture did not read the unpicked handle's name"
     assert owner._drag is None and len(queued) == 1
 
@@ -1604,7 +1613,7 @@ def test_a_drag_on_a_snapshot_whose_monitor_was_detached_is_refused() -> None:
     owner._monitor, owner._proven = monitor, monitor.generation
     owner._observed.monitor, owner._observed.generation = monitor, monitor.generation
     monitor._document = None
-    owner.start_drag(object())
+    owner.start_drag(from_alfa())
     assert owner._drag is None and len(queued) == 1
 
 

@@ -3865,7 +3865,13 @@ class SheetList:
         # needs. The drop's posted `_move` checks before anything moves (#284).
         proof = self._proven
         picked = [ref.name for ref in self._picks_at(self._monitor.generation)]
-        if not picked or self.document.isReadonly() or self.document.isProtected():
+        if self._origin_sheet(event) not in picked:
+            # The sheet the user pressed is not among the picks: a write of an earlier input's
+            # picks landed over a press that changed nothing in the tree, or the press missed
+            # the tree's rows, deselected its own or was below them (#335). The press's listener
+            # decides the press.
+            return
+        if self.document.isReadonly() or self.document.isProtected():
             return
         if not is_current_as_reported(self.document, self._observed):
             # Refused. The refresh samples Calc's tabs, which never runs in a listener (#264).
@@ -3880,6 +3886,19 @@ class SheetList:
         except Exception:
             self._drag = None
             raise
+
+    def _origin_sheet(self, event) -> str | None:
+        """The sheet in the row where a drag gesture's press was made, or None below the rows.
+
+        VCL reports the press's position as the gesture's origin, in the tree's own pixels, as
+        the press's mouse event has it (`ImplHandleMouseEvent`, #335). It maps through the
+        position that presses map through (`_position`, #299), so the gesture reads Python
+        state alone; None before the list has seen where its rows show.
+        """
+        if self._position is None:
+            return None
+        row = RowGeometry(*self._position, len(self.rows)).row_at(event.DragOriginY)
+        return None if row is None else self.rows[row].name
 
     def drag_over(self, event, ours: bool) -> None:
         if self._drag is None or not ours:

@@ -32,6 +32,7 @@ from tests.unit.list_peer import (
     bind_drag,
     click,
     cursor,
+    drag_gesture,
     listen,
     move_to_top,
     native_press,
@@ -259,7 +260,7 @@ def test_a_keys_write_that_cannot_read_its_scroll_holds_every_row(reads: int) ->
     owner.faults.fail("getNodeRect", after=reads)
     work, _ = owner.queue.pop(0)
     work()  # The key's write.
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == []
     assert owner.faults.failed == ["getNodeRect"]
     owner.run_queue()
@@ -484,7 +485,7 @@ def drag_after_reorder(pressed: str, picked: str = "Bravo") -> tuple[Any, list[l
     native_press(owner, row(pressed))
     work, _ = owner.queue.pop(0)
     work()  # The refresh, which shows Echo in Delta's row and writes the picks.
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     return owner, dragged
 
 
@@ -532,7 +533,7 @@ def test_a_drag_after_a_reorder_with_an_earlier_click_still_queued_drags_nothing
     for _ in range(2):  # The first press's listener, then the refresh.
         work, _ = owner.queue.pop(0)
         work()
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [], "Alfa, which the user did not drag, was dragged"
 
 
@@ -583,7 +584,7 @@ def test_a_drag_across_a_refresh_that_keeps_the_rows_drags_the_pressed_sheet(
     native_press(owner, row("Delta"))
     work, _ = owner.queue.pop(0)
     work()
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Delta"]]
 
 
@@ -598,7 +599,7 @@ def test_a_drag_across_a_keys_scroll_drags_nothing() -> None:
     native_press(owner, row("Alfa"))
     work, _ = owner.queue.pop(0)
     work()  # The key's write.
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == []
 
 
@@ -612,7 +613,7 @@ def test_a_drag_after_a_press_that_selected_its_row_drags_that_row() -> None:
     native_press(owner, row("Charlie"))
     work, _ = owner.queue.pop(0)
     work()  # The key's write.
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Charlie"]]
 
 
@@ -626,7 +627,7 @@ def test_a_drag_across_a_type_aheads_scroll_drags_nothing() -> None:
     native_press(owner, row("Charlie"))
     work, _ = owner.queue.pop(0)
     work()  # The jump.
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == []
 
 
@@ -656,5 +657,5 @@ def test_a_drag_across_a_scroll_drags_the_pressed_sheet_or_nothing(
     dragged = bind_drag(owner)
     native_press(owner, row(pressed))
     scroll(owner)
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == wanted
