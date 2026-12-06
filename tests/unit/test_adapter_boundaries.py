@@ -467,6 +467,7 @@ def test_owned_navigation_accumulates_while_the_ui_queue_is_paused() -> None:
         _accounted=0,
         _hold_toggles=Mock(),  # A key's change holds presses until its write (#291).
         _hold_ranges=Mock(),  # A Ctrl key holds range presses until its write (#313).
+        _mark_range=Mock(),  # A key marks the tree's next range as moved (#352).
         _unread=Mock(),  # Space's toggle leaves the tree to no intake until its write (#307).
         _handles=handles,
         _page_rows=3,
@@ -539,6 +540,7 @@ def test_native_cursor_uses_only_current_rows_outside_restoration(
         _context_target=None,
         _menu_context=False,
         _range_start=0,
+        _range_moved=False,
         _selection=SimpleNamespace(cursor=Ref("Bravo", object(), 1)),
         _handles={"Alfa": handle, "Bravo": object()},
         rows=[SimpleNamespace(name="Alfa"), SimpleNamespace(name="Bravo")],
@@ -633,6 +635,7 @@ def test_stale_accessible_rows_preserve_cursor_without_hiding_other_errors(
         _context_target=None,
         _menu_context=False,
         _range_start=0,
+        _range_moved=False,
         _selection=SimpleNamespace(cursor=original),
         _pointer_depth=0,
         rows=[SimpleNamespace(name="Alfa")],

@@ -137,7 +137,9 @@ If Sheet Manager does not work in an environment where it is expected to, please
   another picked sheet was renamed.
 - **A sheet moved into a range.** After you select a range, if another window, Calc's tabs or Undo
   move a sheet into it, a Ctrl+Shift+click can be refused and clear the selection. Click again
-  ([#352](https://github.com/viell-dev/slop-calc-sheet-manager/issues/352)).
+  ([#352](https://github.com/viell-dev/slop-calc-sheet-manager/issues/352)). In later builds,
+  <Unreleased /> the Ctrl+Shift+click adds the range from where the range started, as Shift+click
+  does.
 - **Large lists.** The list rebuilds after changes. During rapid sheet switches the active-sheet
   marker, and <Unreleased since="0.0.9" /> the list's accessible name, can lag. LibreOffice's tree
   control cannot update a single row in place, so the rebuild stays; the measurements and that
