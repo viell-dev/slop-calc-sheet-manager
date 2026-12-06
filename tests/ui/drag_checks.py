@@ -122,6 +122,57 @@ def check_drags_carry_the_pressed_sheet(book):
     return evidence
 
 
+def check_drag_after_the_wheel_while_held(book):
+    """A drag from a pick carries it after the wheel scrolled the list under the held button.
+
+    The press's listener runs while the button is held, and then one notch of the wheel scrolls
+    the rows: the point of the press, which VCL reports as the drag gesture's origin, now shows a
+    later sheet. The paint of the scrolled rows holds presses until work posted then has run, and
+    the drag begins after that. The press's listener decided the pressed sheet, so the drag moves
+    it, as one undo step. A build that mapped the origin through the scrolled rows found no pick
+    there and started no drag (#386's review).
+    """
+    book.show_row(0)
+    time.sleep(0.4)
+    source = 3
+    picked = pick(book, [source])
+    before, undo_before = book.order(), book.undo_titles()
+    first = book.first_visible()
+    start = book.point(source)
+    book.pointer.press(*start)
+    try:
+        time.sleep(0.6)  # The press's listener runs.
+        book.pointer.wheel(*start, down=True, ticks=1)
+        time.sleep(0.6)  # The paint holds presses, and that hold ends.
+        scrolled = book.first_visible()
+        assert scrolled > first, f"the wheel did not scroll the list: first row {scrolled}"
+        target = scrolled + 10
+        end = book.point(target, 0.25)
+        book.pointer.glide(start, (start[0], start[1] + 12))
+        book.pointer.glide((start[0], start[1] + 12), end)
+        time.sleep(0.4)
+        book.lab.screenshot("drag-after-wheel")
+    finally:
+        book.pointer.release()
+    time.sleep(1.0)
+    expected = list(target_order([Sheet(name) for name in before], picked, "drop", target))
+    after, undo_after = book.order(), book.undo_titles()
+    evidence = {
+        "source": source,
+        "first_visible": [first, scrolled],
+        "under_the_press_after_the_wheel": NAMES[source + scrolled - first],
+        "moved": [name for name in after if after.index(name) != before.index(name)][:8],
+        "as_expected": after == expected,
+        "undo_added": undo_after[: len(undo_after) - len(undo_before)],
+        "selection": book.selection(),
+    }
+    assert after == expected, evidence
+    assert evidence["undo_added"] == ["Move Sheets"], evidence
+    book.document.getUndoManager().undo()
+    wait_until(lambda: book.order() == before, "one undo to restore the order")
+    return evidence
+
+
 def check_drag_two_sheets(book, fraction, gap):
     select_tabs(book.lab.context, book.frame, [0, 2, 3])
     wait_until(lambda: book.calc_tabs() == NAMES[:1] + NAMES[2:4], "a native Calc group")

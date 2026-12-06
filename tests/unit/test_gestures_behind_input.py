@@ -25,8 +25,10 @@ picks, and a drop moved them. No drag starts then.
 - A press that changes nothing in the tree, as in the gutter, leaves the picks shown, so an
   earlier input's write that lands after it shows that input's picks with no row the user pressed.
   A drag carries the picks only if the sheet under the gesture's origin, the press's position, is
-  one of them (#335). A drag from any pick carries every pick; one from a pick that a Ctrl+press
-  deselected, or from below the rows, carries nothing.
+  one of them (#335): once the press's listener has run, the sheet it decided, also after the
+  rows moved under the held button. A drag from any pick carries every pick; one from a pick that
+  a Ctrl+press deselected, or from below the rows, carries nothing, except a Ctrl+press in a
+  pick's gutter whose gesture comes before its listener (#391).
 
 The real list runs over the simulated peer of `list_peer`, with `start_drag` bound and the
 document's checks stubbed (`bind_drag`).
@@ -59,10 +61,12 @@ from tests.unit.list_peer import (
     listen,
     move_to_top,
     native_press,
+    paint,
     picks,
     press,
     queued_click,
     release,
+    resize,
     sheet_list,
     wheel,
 )
@@ -741,6 +745,33 @@ def test_a_drag_from_a_pick_that_a_ctrl_press_deselected_drags_nothing(
     assert len(owner.notices) == (0 if kept else 1)
 
 
+@pytest.mark.parametrize(
+    "listener,carried",
+    [
+        # A limit, as on `main`: the press changed nothing in the tree, and the list has not yet
+        # toggled Bravo off, so Bravo is still a pick, and the drag carries it too.
+        pytest.param(False, [["Bravo", "Delta"]], id="before-the-listener"),
+        pytest.param(True, [], id="after-it"),
+    ],
+)
+def test_a_ctrl_press_in_a_picks_gutter_drags_the_picks_only_before_its_listener(
+    listener: bool, carried: list[list[str]]
+) -> None:
+    """Bravo and Delta picked; a Ctrl+press in the gutter of Bravo's row, which the tree's hit
+    test misses: it changes nothing natively (#342), and its listener toggles Bravo off. After the
+    listener, Bravo is no pick, and no drag starts, where `main` dragged Delta. Before it, the drag
+    carries both picks, Bravo included, which the user meant to toggle off. The gesture's event
+    has the modifiers of the motion, not of the press, so it cannot tell a Ctrl press (#391)."""
+    owner, dragged = bravo_and_delta()
+    native_press(owner, row("Bravo"), MOD1, x=HIT_X - 10)
+    assert owner.tree.shown() == ["Bravo", "Delta"]
+    if listener:
+        owner.run_queue()
+        assert picks(owner) == ["Delta"]
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == carried
+
+
 @pytest.mark.parametrize("listener", [False, True], ids=["before-the-listener", "after-it"])
 def test_a_drag_from_below_the_rows_drags_nothing(listener: bool) -> None:
     """Bravo and Delta picked; a press below the last row. Once its listener had run, the drag
@@ -784,6 +815,40 @@ def test_a_drag_in_a_scrolled_list_carries_the_sheet_under_the_press(listener: b
         owner.run_queue()
     owner.start_drag(drag_gesture(owner))
     assert dragged == [["Sheet 13"]]
+
+
+@pytest.mark.parametrize("ended", [True, False], ids=["hold-ended", "held"])
+@pytest.mark.parametrize("change", ["wheel", "taller"])
+def test_a_drag_after_the_rows_moved_under_a_held_press_carries_the_pressed_sheet(
+    change: str, ended: bool
+) -> None:
+    """Eight sheets of which four show. The user presses a pick, its listener runs, and while the
+    button is held the rows move: the wheel scrolls them by one, or the view grows by a row, as
+    when the selection notice goes, and a list scrolled to its end shows one more above. The paint
+    holds presses. Once that hold has ended, the gesture's origin maps through the moved rows to
+    the row above or below, where an earlier build of this fix found no pick and started nothing
+    (#386's review). The press's listener decided the pressed sheet, so the drag carries it, as
+    on `main`. While the hold lasts, no drag starts."""
+    names = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
+    owner = sheet_list(Book(names))
+    owner.tree.visible = 4
+    pressed = "Charlie" if change == "wheel" else "Golf"
+    if change == "taller":
+        wheel(owner, len(names))  # Echo to Hotel.
+        owner.run_queue()
+    click(owner, names.index(pressed))
+    dragged = bind_drag(owner)
+    native_press(owner, names.index(pressed))
+    owner.run_queue()
+    if change == "wheel":
+        wheel(owner, 1)  # Bravo to Echo: the press's line now shows Delta.
+    else:
+        resize(owner, 5)  # Delta to Hotel: the press's line now shows Foxtrot.
+        paint(owner)
+    if ended:
+        owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == ([[pressed]] if ended else [])
 
 
 @pytest.mark.parametrize("raced", [True, False], ids=["before-the-write", "after-it"])

@@ -43,6 +43,7 @@ from check_loop import run_named  # noqa: E402
 from drag_checks import (  # noqa: E402
     check_autoscroll,
     check_clicks_after_a_drag,
+    check_drag_after_the_wheel_while_held,
     check_drag_two_sheets,
     check_drags_carry_the_pressed_sheet,
     check_drop_in_place_and_escape,
@@ -228,6 +229,7 @@ def checks_for(lab, book):
         ("drag_two_sheets_above_midpoint", lambda: check_drag_two_sheets(book, 0.25, 12)),
         ("drag_two_sheets_below_midpoint", lambda: check_drag_two_sheets(book, 0.75, 13)),
         ("drags_carry_the_pressed_sheet", lambda: check_drags_carry_the_pressed_sheet(book)),
+        ("drag_after_the_wheel_while_held", lambda: check_drag_after_the_wheel_while_held(book)),
         ("clicks_after_a_drag", lambda: check_clicks_after_a_drag(book)),
         ("drop_in_place_and_escape", lambda: check_drop_in_place_and_escape(book)),
         (
