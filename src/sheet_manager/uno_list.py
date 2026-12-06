@@ -231,32 +231,31 @@ plain or Ctrl press, which with its release may have moved the tree's cursor nat
 write shows the cursor again (`_range_moved`, which keys and intakes set too), also when a held
 press on a pick leaves its write for the release or the drag's end (#359): a click on Charlie and a
 Ctrl+Shift+click on Echo, both handled before the first listener, range from Charlie in the tree,
-not from the cursor of the write before them. That
-is not exact when an older write lands between a press and its listener: the write
-puts the tree's cursor back at the list's, as `_range_start` then says, and a range press
-handled after it ranges from there, while the listener still marks the cursor moved, so the count
-compares as on `main`; taking the pressed row as the tree's cursor in that listener would be as
-inexact. The anchors can still differ when the tree moves its cursor without the list outside a
-press, as assistive technology might. A range from the other anchor that happens to add as many rows
-is then added as on `main`, and otherwise the press is refused. So a Ctrl+Shift press is decided
-otherwise than on `main` only after another window moved a sheet as above: it is added where the
-count is the tree's range, refused where only the list's range has as many rows, and leaves the
-record unknown until its write where the two ranges add other rows. A range press whose listener
-runs a refresh that rebuilds the rows ranges from no row of them, where `main` ranged from the row
-at the old cursor's index and raised `IndexError` when there was none. A Shift or Ctrl+Shift press
-that the tree handles before such a key's write, or whose listener runs after the key although it
-was pressed before, ranges natively from the cursor the tree showed then, while the list would
-range from the anchor the key moved: a key that moves the cursor or the anchor, or is refused,
-holds range presses until a write has shown the cursor (`_hold_ranges`), and the listener of each
-that runs held refuses its range as a held toggle is, holding toggles too, since the tree shows
-rows the press selected that the picks lack. A refused range press moves the anchor to its row
-before the refusal's
-write shows the cursor, so it holds range presses too. A plain cursor key and type-ahead's jump
-move the anchor with the cursor as well, and hold range presses in the same way, also when they
-leave both on their row (#326). A plain press on a row the record does not show leaves the tree
-showing that row alone, which takes at least one change for each row of `_shown` and one for its
-own, counted from when the tree showed `_shown` (`_shown_at`); its
-listener accounts for up to that many, so that a Ctrl press handled before that listener ran, as
+not from the cursor of the write before them. That is not exact when an older write lands between a
+press and its listener: the write puts the tree's cursor back at the list's, as `_range_start` then
+says, and a range press handled after it ranges from there, while the listener still marks the
+cursor moved, so the count compares as on `main`; taking the pressed row as the tree's cursor in
+that listener would be as inexact. The anchors can still differ when the tree moves its cursor
+without the list outside a press, as assistive technology might. A range from the other anchor that
+happens to add as many rows is then added as on `main`, and otherwise the press is refused. So a
+Ctrl+Shift press is decided otherwise than on `main` only after another window moved a sheet as
+above: it is added where the count is the tree's range, refused where only the list's range has as
+many rows, and leaves the record unknown until its write where the two ranges add other rows. A
+range press whose listener runs a refresh that rebuilds the rows ranges from no row of them, where
+`main` ranged from the row at the old cursor's index and raised `IndexError` when there was none. A
+Shift or Ctrl+Shift press that the tree handles before the write of a key that moves the cursor or
+the anchor, or whose listener runs after such a key although it was pressed before, ranges natively
+from the cursor the tree showed then, while the list would range from the anchor the key moved: such
+a key, or one that is refused, holds range presses until a write has shown the cursor
+(`_hold_ranges`), except Space and Ctrl+Space after a Shift key, which move the anchor and hold
+nothing (#390); the listener of each that runs held refuses its range as a held toggle is, holding
+toggles too, since the tree shows rows the press selected that the picks lack. A refused range press
+moves the anchor to its row before the refusal's write shows the cursor, so it holds range presses
+too. A plain cursor key and type-ahead's jump move the anchor with the cursor as well, and hold
+range presses in the same way, also when they leave both on their row (#326). A plain press on a row
+the record does not show leaves the tree showing that row alone, which takes at least one change for
+each row of `_shown` and one for its own, counted from when the tree showed `_shown` (`_shown_at`);
+its listener accounts for up to that many, so that a Ctrl press handled before that listener ran, as
 when the user clicks ahead while LibreOffice is busy, still sees its own change alone (#44). A
 write that lands between the press and its listener moves `_shown_at` past the press, and the
 share then covers changes made after that write; a drag from a row the tree selected without the
@@ -2335,8 +2334,9 @@ class SheetList:
             self._selection.take(names, self._handles, self.names())
             self._selection.anchor = self._selection.cursor
             self._shown = tuple(names)
-            # The record is the tree's own selection now, not one a write showed with the
-            # cursor: a press handled before this intake ranged against another (#352).
+            # The record is the tree's own selection now, which no write showed with the
+            # cursor: a press handled before this intake ranged against what the tree showed
+            # then (#352).
             self._range_moved = True
             # The tree shows exactly the picks it just gave (#288), with every change counted
             # before it read them (#294).
