@@ -53,6 +53,17 @@ $lo = 'C:\Program Files\LibreOffice\program'
 & "$lo\python.exe" tests/integration/run.py --program $lo --oxt dist/sheet-manager-VERSION.oxt
 ```
 
+The Windows command above defaults to headless and passes `--headless` to LibreOffice.
+[LibreOffice 26.8.3.1 skips both checking for and applying MAR updates in headless mode][mar].
+
+For a painted Windows probe, set `Enabled=false` at `/org.openoffice.Office.Update/Update` in the
+private profile's `user/registrymodifications.xcu` before starting LibreOffice. The shared runner
+does this for Windows painted sessions, including the hosted desktop workflow. LibreOffice's
+application updater can otherwise change the pinned installation, even with a private profile
+([#385](https://github.com/viell-dev/slop-calc-sheet-manager/issues/385)).
+
+[mar]: https://github.com/LibreOffice/core/blob/libreoffice-26.8.3.1/desktop/source/app/app.cxx#L1442-L1517
+
 On Linux, when using an official TDF installation at `/opt/libreoffice26.8`:
 
 ```sh
