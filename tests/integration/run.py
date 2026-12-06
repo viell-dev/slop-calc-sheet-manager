@@ -194,10 +194,13 @@ def disable_application_updater(profile: Path) -> None:
         settings = minidom.parse(str(registry))
     else:
         settings = minidom.parseString(f'<oor:items xmlns:oor="{namespace}"/>')
+    root = settings.documentElement
+    if root is None or root.localName != "items" or root.namespaceURI != namespace:
+        raise ValueError(f"Unexpected LibreOffice registry root in {registry}")
     path = "/org.openoffice.Office.Update/Update"
     # A reused profile can already have an explicit setting. Keep its other preferences and
     # their namespace declarations, including prefixes used in attribute values.
-    for item in settings.documentElement.getElementsByTagName("item"):
+    for item in root.getElementsByTagName("item"):
         if item.getAttributeNS(namespace, "path") == path:
             for prop in item.getElementsByTagName("prop"):
                 if prop.getAttributeNS(namespace, "name") == "Enabled":
@@ -206,7 +209,9 @@ def disable_application_updater(profile: Path) -> None:
         f'<item xmlns:oor="{namespace}" oor:path="{path}">'
         '<prop oor:name="Enabled" oor:op="fuse"><value>false</value></prop></item>'
     )
-    settings.documentElement.appendChild(settings.importNode(override.documentElement, True))
+    item = override.documentElement
+    assert item is not None
+    root.appendChild(settings.importNode(item, True))
     registry.parent.mkdir(parents=True, exist_ok=True)
     registry.write_bytes(settings.toxml(encoding="utf-8"))
 
