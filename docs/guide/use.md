@@ -57,7 +57,8 @@ cell edits do not rebuild its rows.
 Drag a selected row to the gap where the selected sheets should go. A line shows the insertion
 point with a solid line and end markers. The selected sheets keep their relative order, even
 when they started apart. Hold the
-pointer near an edge to scroll, or press Esc to cancel. Dropping in place changes nothing.
+pointer near an edge to scroll, or press Esc to cancel. Dropping in place changes nothing. Ctrl
+does not make copies here, as it does on Calc's sheet tabs.
 
 Or use the context menu's **Move to top**, **Move up**, **Move down**, and **Move to bottom** actions.
 Top and Bottom gather

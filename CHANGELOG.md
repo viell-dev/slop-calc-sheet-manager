@@ -5,6 +5,9 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## Unreleased
 
+- With LibreOffice's gen interface, a drag dropped while Ctrl or Ctrl+Shift is held moves the
+  sheets, as with other interfaces. It moved nothing, without saying why
+  ([#398](https://github.com/viell-dev/slop-calc-sheet-manager/issues/398)).
 - Disable **Rename Sheets…** in shared spreadsheets, where Calc can discard the new names on save
   ([#387](https://github.com/viell-dev/slop-calc-sheet-manager/issues/387)).
 

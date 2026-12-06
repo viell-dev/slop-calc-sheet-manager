@@ -23,7 +23,7 @@ from sheet_manager.reorder import Sheet
 from sheet_manager.selection import Ref, Selection, structure_kept
 from sheet_manager.sheet_list import RowGeometry, SheetRow
 from sheet_manager.structure import VIEW_RESTORE_LIMIT, History, Quiet, StructureEvents
-from tests.unit.source_methods import function, method, source_class
+from tests.unit.source_methods import dnd_constant, function, method, source_class
 
 SOURCE = "src/sheet_manager/uno_list.py"
 INTAKE = source_class(SOURCE, "_Intake", {"enum": enum})
@@ -771,7 +771,8 @@ def drag_list() -> tuple[Any, Any, Any, list[Any]]:
             "_Transferable": transferable,
             "_Drag": drag_type,
             "uuid": uuid,
-            "ACTION_MOVE": 2,
+            "ACTION_MOVE": dnd_constant(SOURCE, "ACTION_MOVE"),
+            "DRAG_ACTIONS": dnd_constant(SOURCE, "DRAG_ACTIONS"),
         },
     )
     start = owner.start_drag
@@ -841,7 +842,11 @@ def test_a_drag_on_current_rows_starts_at_once_without_posting_or_sampling_tabs(
     owner.start_drag(event)
     owner._drag_source.startDrag.assert_called_once()
     trigger, action, _, _, transferable, listener = owner._drag_source.startDrag.call_args.args
-    assert (trigger, action, listener) == (event, 2, owner._listeners["source"])
+    assert (trigger, action, listener) == (
+        event,
+        dnd_constant(SOURCE, "DRAG_ACTIONS"),
+        owner._listeners["source"],
+    )
     assert owner._drag.transferable is transferable
     assert (owner._drag.names, owner._drag.observed, owner._drag.generation) == (
         ["Alfa"],

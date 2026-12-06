@@ -546,6 +546,15 @@ picks over it. A change made by someone else between that click's press and rele
 too. When VCL handles both before the press's listener runs, as while LibreOffice is busy, the press
 finds the release's change besides its own, and a Ctrl or Ctrl+Shift press is refused.
 
+Drop actions (#398). The drag offers a copy and a link as well as a move, and the list accepts a
+drag and its drop as a move whatever the action: it only ever moves sheets. Ctrl asks for a copy and
+Ctrl+Shift for a link. gen intersects that action with the drag source's and, when nothing is left,
+ends the drop at the button's release without calling the list's `drop`, while showing the move
+cursor that the list's acceptance chose (`SelectionManager::updateDragAction` and `handleDragEvent`,
+read in 26.8.3.1; measured on gen). gtk3 and Windows deliver such a drop anyway, as a copy that the
+list accepts as a move (`GtkInstDropTarget`, `dndOleKeysToAction`). The private flavor keeps every
+other target from accepting the drag, whatever action it offers (`MIME`).
+
 A held press's write (#359). A plain press on a picked row keeps the picks, and the engine leaves
 the tree as it was until the release (`WAIT_UPEVT`): the tree already shows every pick, and only
 its cursor is elsewhere. Writing the picks and the cursor then takes a selection call for each
@@ -747,6 +756,10 @@ POSSIZE = cast(int, uno.getConstantByName("com.sun.star.awt.PosSize.POSSIZE"))
 ACTION_MOVE = cast(
     int, uno.getConstantByName("com.sun.star.datatransfer.dnd.DNDConstants.ACTION_MOVE")
 )
+# Every action a drag can ask for; a drop on the list moves the sheets whatever the action (#398).
+DRAG_ACTIONS = cast(
+    int, uno.getConstantByName("com.sun.star.datatransfer.dnd.DNDConstants.ACTION_COPY_OR_MOVE")
+) | cast(int, uno.getConstantByName("com.sun.star.datatransfer.dnd.DNDConstants.ACTION_LINK"))
 
 # A private type: nothing outside this list accepts a sheet drag that leaves the panel.
 MIME = "application/x-sheet-manager-sheets"
@@ -4054,7 +4067,7 @@ class SheetList:
         self._drag = _Drag(picked, self._observed, transferable, proof)
         try:
             self._drag_source.startDrag(
-                event, ACTION_MOVE, 0, 0, transferable, self._listeners["source"]
+                event, DRAG_ACTIONS, 0, 0, transferable, self._listeners["source"]
             )
         except Exception:
             self._drag = None
