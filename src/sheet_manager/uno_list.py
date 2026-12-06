@@ -456,31 +456,37 @@ range holds outlast such a write until a later write or take shows the picks and
 until then a drag between a later press's listener and its write is refused, and a plain press
 while toggles are held picks its row alone.
 
-Last, a drag carries the picks only if the sheet the user pressed for it is one of them (#335).
-VCL reports the press's own position as the gesture's origin, in the tree's pixels, the point the
-press's mouse event has (`ImplHandleMouseEvent`). Once the press's listener has run, a press made
-at that point is this gesture's, and the pressed sheet is the one that listener decided, also
-after the rows moved under the held button, as by the wheel or a taller view, once the hold their
-paint began has ended. Before that listener, the origin maps through `_position`, as presses map:
-a scroll the list has seen since the press holds presses until after that listener. Either way
-the gesture reads only Python state. Otherwise no drag starts, and the press's listener decides
-the press. This refuses a write of an earlier input's picks that lands over a
-press that changed nothing in the tree, where `main` dragged that input's picks from a row the
-user did not pick: a refresh that keeps the rows and writes the picks between an earlier click's
-listener and the gesture (#323); an earlier click's write after a press on a row that a write
-had just shown selected; and a press in the gutter, which changes nothing natively (#342), whose
-gesture comes before its listener. It also refuses, where `main` dragged the other picks, a drag
-from a pick that a Ctrl+press has just deselected, and a drag from below the last row, which
-`main` refused only before the press's listener. A drag from any pick, in its label or its
-gutter, carries every pick. A write that lands after a press on a pick and before its gesture and
-shows the other picks with it is still carried, as when the release of an escaped drag (below)
-has narrowed the tree to the pressed row and its write shows the picks again: the drag carries
-what it would have carried without the race, and nothing tells it apart from an ordinary drag
-that comes before its press's listener. One exception remains, as on `main` (#391): a Ctrl+press
-in the gutter of a pick changes nothing natively, and the list toggles that pick off only in the
-press's listener. A gesture before that listener still finds the pressed sheet among the picks,
-and the drag carries them all, that sheet included. The gesture's event has the modifiers of the
-motion, not of the press, and a plain press in a pick's gutter must still drag the picks.
+Last, a drag carries the picks only if the sheet the user pressed for it is one of them (#335). VCL
+reports the press's own position as the gesture's origin, in the tree's pixels, the point the
+press's mouse event has (`ImplHandleMouseEvent`). The origin maps through `_position`, as presses
+map, to the sheet that a press made there since the rows last moved has pressed: a scroll or rebuild
+the list has seen since a press holds presses until after that press's listeners. A press whose
+listener has run keeps its record, with its sheet and point, until its release's listener runs. A
+gesture from that point may be that press's own, made after the rows moved under the held button, as
+by the wheel, a taller view or a refresh, once the hold their change began has ended. Or it may be a
+later press's at the same pixel, made after the release and before the release's listener ran, which
+VCL counts as a new click once the double-click time has passed. Nothing the gesture has tells them
+apart, so both sheets must be picks (`_pressed_sheets`, #386's review). The cost is that a drag from
+a held press after the rows moved under it starts nothing unless the sheet now under the press is a
+pick too; `main` dragged it, and dragged the held press's sheet from the later press as well. The
+gesture reads only Python state. Otherwise no drag starts, and the press's listener decides the
+press. This refuses a write of an earlier input's picks that lands over a press that changed nothing
+in the tree, where `main` dragged that input's picks from a row the user did not pick: a refresh
+that keeps the rows and writes the picks between an earlier click's listener and the gesture (#323);
+an earlier click's write after a press on a row that a write had just shown selected; and a press in
+the gutter, which changes nothing natively (#342), whose gesture comes before its listener. It also
+refuses, where `main` dragged the other picks, a drag from a pick that a Ctrl+press has just
+deselected, and a drag from below the last row, which `main` refused only before the press's
+listener. A drag from any pick, in its label or its gutter, carries every pick. A write that lands
+after a press on a pick and before its gesture and shows the other picks with it is still carried,
+as when the release of an escaped drag (below) has narrowed the tree to the pressed row and its
+write shows the picks again: the drag carries what it would have carried without the race, and
+nothing tells it apart from an ordinary drag that comes before its press's listener. One exception
+remains, as on `main` (#391): a Ctrl+press in the gutter of a pick changes nothing natively, and the
+list toggles that pick off only in the press's listener. A gesture before that listener still finds
+the pressed sheet among the picks, and the drag carries them all, that sheet included. The gesture's
+event has the modifiers of the motion, not of the press, and a plain press in a pick's gutter must
+still drag the picks.
 
 The release after a drag (#356). A plain press on a selected row leaves VCL's selection engine
 waiting for the button's release, which then selects that row alone (`WAIT_UPEVT`). A drag takes the
@@ -756,7 +762,7 @@ class _Press:
     # listener was queued at the press, ahead of the drag's posted end (`_Source.dragDropEnd`).
     in_drag: bool = False
     # Where it was made, in the tree's pixels: VCL reports the same point as the origin of a drag
-    # gesture from it (`_origin_sheet`, #335).
+    # gesture from it (`_pressed_sheets`, #335).
     at: tuple[int, int] | None = None
 
     @classmethod
@@ -1064,8 +1070,8 @@ class SheetList:
     is refused and posts its refresh, whose tab sample must not run in the listener (#264). No
     drag starts while presses are held, while a toggle or range hold waits for its write or its
     posted end, while a write is queued over a change of the tree that no listener took, or for a
-    press its listener has not decided (#295, #304, #318, below), and none from a row whose sheet
-    is not among the picks (`_origin_sheet`, #335).
+    press its listener has not decided (#295, #304, #318, below), and none unless every sheet the
+    user may have pressed for it is among the picks (`_pressed_sheets`, #335).
 
     Collaborators, each owning its own state: `_refreshes` decides when to refresh
     (`refresh_schedule`), `_tabs` follows Calc's tabs and the sidebar (`uno_tabs`, for which this
@@ -3892,11 +3898,12 @@ class SheetList:
         # needs. The drop's posted `_move` checks before anything moves (#284).
         proof = self._proven
         picked = [ref.name for ref in self._picks_at(self._monitor.generation)]
-        if self._origin_sheet(event, press) not in picked:
-            # The sheet the user pressed is not among the picks: a write of an earlier input's
-            # picks landed over a press that changed nothing in the tree, as in the gutter, or
-            # the press deselected its own row or was below the rows (#335). The press's
-            # listener decides the press.
+        if not all(sheet in picked for sheet in self._pressed_sheets(event, press)):
+            # A sheet the user may have pressed is not among the picks: a write of an earlier
+            # input's picks landed over a press that changed nothing in the tree, as in the
+            # gutter, or the press deselected its own row or was below the rows, or the gesture
+            # may be a later press's at the point of a held one under which the rows moved (#335).
+            # The press's listener decides the press.
             return
         if self.document.isReadonly() or self.document.isProtected():
             return
@@ -3914,26 +3921,35 @@ class SheetList:
             self._drag = None
             raise
 
-    def _origin_sheet(self, event, press: _Press | None) -> str | None:
-        """The sheet the user pressed to make a drag gesture, or None for no sheet.
+    def _pressed_sheets(self, event, press: _Press | None) -> tuple[str | None, ...]:
+        """The sheets the user may have pressed to make a drag gesture, None for no sheet.
 
         VCL reports the press's position as the gesture's origin, in the tree's own pixels, the
-        point the press's mouse event has (`ImplHandleMouseEvent`, #335). A press whose listener
-        has run is this gesture's when it was made at that point: the sheet is the one the
-        listener decided, None for a press it held or that missed the rows. The rows may have
-        scrolled since, as by the wheel or a taller view while the button is held, once the hold
-        that the paint began has ended. Only another press at the same point could match, and a
-        press that VCL counts as a further click starts no drag. Before the listener, the origin
-        maps through the position that presses map through (`_position`, #299): a scroll the list
-        has seen since the press holds presses until after that listener (`_presses_held`). Both
-        read Python state alone; None before the list has seen where its rows show.
+        point the press's mouse event has (`ImplHandleMouseEvent`, #335). The origin maps through
+        the position that presses map through (`_position`, #299) to the sheet shown there, which
+        a press made since the rows last moved has pressed: a scroll or rebuild the list has seen
+        since a press holds presses until work posted after that press's listeners has run
+        (`_presses_held`).
+
+        A press whose listener has run keeps its record until its release's listener runs. When
+        the origin is that press's point, the gesture may be that press's own, made after the rows
+        moved under the held button, as by the wheel, a taller view or a refresh, once the hold
+        their change began has ended; or that of a later press at the same pixel, made after the
+        release, whose listeners VCL queues behind that release's (`VCLXWindowImpl::callBackAsync`)
+        and which VCL counts as a new click once the double-click time has passed. Nothing the
+        gesture has tells the two apart: its event has the motion's buttons and modifiers and the
+        latest click count. The user then pressed either the sheet that the listener decided,
+        None for a press it held or one below the rows, or the sheet shown at the origin, and both
+        are returned (#386's review). Python state alone; None before the list has seen where its
+        rows show.
         """
+        shown = None
+        if self._position is not None:
+            row = RowGeometry(*self._position, len(self.rows)).row_at(event.DragOriginY)
+            shown = None if row is None else self.rows[row].name
         if press is not None and press.at == (event.DragOriginX, event.DragOriginY):
-            return press.name
-        if self._position is None:
-            return None
-        row = RowGeometry(*self._position, len(self.rows)).row_at(event.DragOriginY)
-        return None if row is None else self.rows[row].name
+            return (press.name, shown)
+        return (shown,)
 
     def drag_over(self, event, ours: bool) -> None:
         if self._drag is None or not ours:

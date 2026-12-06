@@ -123,53 +123,61 @@ def check_drags_carry_the_pressed_sheet(book):
 
 
 def check_drag_after_the_wheel_while_held(book):
-    """A drag from a pick carries it after the wheel scrolled the list under the held button.
+    """A drag after the wheel scrolled the list under the held button starts only if the sheet now
+    under the press is a pick too, and then carries every pick.
 
     The press's listener runs while the button is held, and then one notch of the wheel scrolls
     the rows: the point of the press, which VCL reports as the drag gesture's origin, now shows a
     later sheet. The paint of the scrolled rows holds presses until work posted then has run, and
-    the drag begins after that. The press's listener decided the pressed sheet, so the drag moves
-    it, as one undo step. A build that mapped the origin through the scrolled rows found no pick
-    there and started no drag (#386's review).
+    the drag begins after that. A later press at that pixel, after a release whose listener has
+    not run yet, would give the same gesture, so the list cannot tell which of the two sheets the
+    user pressed (#386's second review). With the pressed sheet alone picked, nothing moves; with
+    the sheet now under the press picked too, the drag moves both, as one undo step.
     """
-    book.show_row(0)
-    time.sleep(0.4)
+    evidence = {}
     source = 3
-    picked = pick(book, [source])
-    before, undo_before = book.order(), book.undo_titles()
-    first = book.first_visible()
-    start = book.point(source)
-    book.pointer.press(*start)
-    try:
-        time.sleep(0.6)  # The press's listener runs.
-        book.pointer.wheel(*start, down=True, ticks=1)
-        time.sleep(0.6)  # The paint holds presses, and that hold ends.
-        scrolled = book.first_visible()
-        assert scrolled > first, f"the wheel did not scroll the list: first row {scrolled}"
-        target = scrolled + 10
-        end = book.point(target, 0.25)
-        book.pointer.glide(start, (start[0], start[1] + 12))
-        book.pointer.glide((start[0], start[1] + 12), end)
+    for case in ("pressed_alone", "with_the_sheet_now_there"):
+        book.show_row(0)
         time.sleep(0.4)
-        book.lab.screenshot("drag-after-wheel")
-    finally:
-        book.pointer.release()
-    time.sleep(1.0)
-    expected = list(target_order([Sheet(name) for name in before], picked, "drop", target))
-    after, undo_after = book.order(), book.undo_titles()
-    evidence = {
-        "source": source,
-        "first_visible": [first, scrolled],
-        "under_the_press_after_the_wheel": NAMES[source + scrolled - first],
-        "moved": [name for name in after if after.index(name) != before.index(name)][:8],
-        "as_expected": after == expected,
-        "undo_added": undo_after[: len(undo_after) - len(undo_before)],
-        "selection": book.selection(),
-    }
-    assert after == expected, evidence
-    assert evidence["undo_added"] == ["Move Sheets"], evidence
-    book.document.getUndoManager().undo()
-    wait_until(lambda: book.order() == before, "one undo to restore the order")
+        first = book.first_visible()
+        rows = [source] if case == "pressed_alone" else [source, source + evidence["scrolled_by"]]
+        picked = pick(book, rows)
+        before, undo_before = book.order(), book.undo_titles()
+        start = book.point(source)
+        book.pointer.press(*start)
+        try:
+            time.sleep(0.6)  # The press's listener runs.
+            book.pointer.wheel(*start, down=True, ticks=1)
+            time.sleep(0.6)  # The paint holds presses, and that hold ends.
+            scrolled = book.first_visible()
+            evidence.setdefault("scrolled_by", scrolled - first)
+            assert scrolled - first == evidence["scrolled_by"] > 0, (first, scrolled, evidence)
+            target = scrolled + 10
+            end = book.point(target, 0.25)
+            book.pointer.glide(start, (start[0], start[1] + 12))
+            book.pointer.glide((start[0], start[1] + 12), end)
+            time.sleep(0.4)
+            book.lab.screenshot(f"drag-after-wheel-{case}")
+        finally:
+            book.pointer.release()
+        time.sleep(1.0)
+        expected = before
+        if case != "pressed_alone":
+            expected = list(target_order([Sheet(name) for name in before], picked, "drop", target))
+        after, undo_after = book.order(), book.undo_titles()
+        evidence[case] = {
+            "picked": picked,
+            "under_the_press_after_the_wheel": NAMES[source + scrolled - first],
+            "moved": [name for name in after if after.index(name) != before.index(name)][:8],
+            "as_expected": after == expected,
+            "undo_added": undo_after[: len(undo_after) - len(undo_before)],
+        }
+        assert after == expected, evidence
+        wanted = [] if case == "pressed_alone" else ["Move Sheets"]
+        assert evidence[case]["undo_added"] == wanted, evidence
+        if wanted:
+            book.document.getUndoManager().undo()
+            wait_until(lambda b=before: book.order() == b, "one undo to restore the order")
     book.show_row(0)  # Back to the top, where the checks that follow expect the list.
     return evidence
 

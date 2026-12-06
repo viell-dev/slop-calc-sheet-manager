@@ -24,11 +24,13 @@ picks, and a drop moved them. No drag starts then.
   the gesture of a press during which the list dropped every pick.
 - A press that changes nothing in the tree, as in the gutter, leaves the picks shown, so an
   earlier input's write that lands after it shows that input's picks with no row the user pressed.
-  A drag carries the picks only if the sheet under the gesture's origin, the press's position, is
-  one of them (#335): once the press's listener has run, the sheet it decided, also after the
-  rows moved under the held button. A drag from any pick carries every pick; one from a pick that
-  a Ctrl+press deselected, or from below the rows, carries nothing, except a Ctrl+press in a
-  pick's gutter whose gesture comes before its listener (#391).
+  A drag carries the picks only if the sheet the user pressed is one of them (#335): the sheet
+  under the gesture's origin, the press's position, and, when a press whose listener has run and
+  whose release's listener has not was made at that point, the sheet that listener decided. After
+  the rows moved under a held press, the gesture may be that press's or a later one's at the same
+  pixel, so both must be picks (#386's second review). A drag from any pick carries every pick; one
+  from a pick that a Ctrl+press deselected, or from below the rows, carries nothing, except a
+  Ctrl+press in a pick's gutter whose gesture comes before its listener (#391).
 
 The real list runs over the simulated peer of `list_peer`, with `start_drag` bound and the
 document's checks stubbed (`bind_drag`).
@@ -817,38 +819,135 @@ def test_a_drag_in_a_scrolled_list_carries_the_sheet_under_the_press(listener: b
     assert dragged == [["Sheet 13"]]
 
 
-@pytest.mark.parametrize("ended", [True, False], ids=["hold-ended", "held"])
-@pytest.mark.parametrize("change", ["wheel", "taller"])
-def test_a_drag_after_the_rows_moved_under_a_held_press_carries_the_pressed_sheet(
-    change: str, ended: bool
-) -> None:
-    """Eight sheets of which four show. The user presses a pick, its listener runs, and while the
-    button is held the rows move: the wheel scrolls them by one, or the view grows by a row, as
-    when the selection notice goes, and a list scrolled to its end shows one more above. The paint
-    holds presses. Once that hold has ended, the gesture's origin maps through the moved rows to
-    the row above or below, where an earlier build of this fix found no pick and started nothing
-    (#386's review). The press's listener decided the pressed sheet, so the drag carries it, as
-    on `main`. While the hold lasts, no drag starts."""
-    names = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
+def moved_under_a_held_press(
+    change: str, also: bool, ended: bool = True
+) -> tuple[Any, list[list[str]], str]:
+    """Eight sheets of which four show. The user picks a sheet, with `also` the sheet that the rows'
+    change below brings under the press too, and presses the pick's gutter, which changes nothing
+    natively; its listener runs. While the button is held the rows move: the wheel scrolls them by
+    one, the view grows by a row, as when the selection notice goes and a list scrolled to its end
+    shows one more above, or another window moves the pressed sheet down and the refresh rebuilds
+    the rows. The change holds presses until work posted after it has run, which runs once `ended`.
+    Returns the list, the drags it started, and the next sheet, which the press's point now
+    shows."""
+    names = list(NAMES)
     owner = sheet_list(Book(names))
     owner.tree.visible = 4
-    pressed = "Charlie" if change == "wheel" else "Golf"
+    pressed, there = {"wheel": ("Charlie", "Delta"), "taller": ("Golf", "Foxtrot")}.get(
+        change, ("Bravo", "Charlie")
+    )
     if change == "taller":
         wheel(owner, len(names))  # Echo to Hotel.
         owner.run_queue()
-    click(owner, names.index(pressed))
+    click(owner, row(pressed))
+    if also:
+        queued_click(owner, row(there))
+        owner.run_queue()
     dragged = bind_drag(owner)
-    native_press(owner, names.index(pressed))
+    native_press(owner, row(pressed), x=HIT_X - 10)
     owner.run_queue()
     if change == "wheel":
         wheel(owner, 1)  # Bravo to Echo: the press's line now shows Delta.
-    else:
+    elif change == "taller":
         resize(owner, 5)  # Delta to Hotel: the press's line now shows Foxtrot.
         paint(owner)
+    else:
+        owner.book.move("Bravo", row("Delta"))  # Alfa, Charlie, Delta, Bravo.
+        owner.post(owner.refresh, "refreshing the sheet list")
+        work, _ = owner.queue.pop(0)
+        work()
     if ended:
         owner.run_queue()
+    node = owner.tree.getClosestNodeForLocation(LABEL_X, owner.tree.origin[1])
+    assert node is not None and node.label == there
+    return owner, dragged, there
+
+
+@pytest.mark.parametrize("ended", [True, False], ids=["hold-ended", "held"])
+@pytest.mark.parametrize("also", [False, True], ids=["pressed-alone", "and-the-sheet-now-there"])
+@pytest.mark.parametrize("change", ["wheel", "taller", "refresh"])
+def test_a_drag_from_a_held_press_after_the_rows_moved_needs_the_sheet_now_there_picked(
+    change: str, also: bool, ended: bool
+) -> None:
+    """The cost of #386's second review. The held press's own drag, once the change's hold has
+    ended, carried the pressed sheet. But its gesture's origin is the press's point, which now
+    shows the next sheet, and a later press there, after a release, gives the same gesture (the
+    next test): the list cannot tell which sheet the user pressed. The drag starts only if both are
+    picks, and then carries every pick, as a drag from either would. While the hold lasts, none
+    starts."""
+    owner, dragged, _ = moved_under_a_held_press(change, also, ended)
     owner.start_drag(drag_gesture(owner))
-    assert dragged == ([[pressed]] if ended else [])
+    assert dragged == ([picks(owner)] if also and ended else [])
+
+
+def native_release(owner: Any, x: int) -> None:
+    """The release of the held press as the tree handles it at once, its listener queued behind
+    the work already posted, as VCL queues a window's mouse listeners
+    (`VCLXWindowImpl::callBackAsync`)."""
+    line = owner.tree.origin[1]
+    owner.tree.release()
+    event = SimpleNamespace(Buttons=LEFT, X=x, Y=line, Modifiers=0, ClickCount=1)
+    owner.post(lambda: listen(owner, owner.mouse_released, event), "a mouse release")
+
+
+@pytest.mark.parametrize("also", [False, True], ids=["pressed-alone", "and-the-sheet-now-there"])
+@pytest.mark.parametrize("change", ["wheel", "taller", "refresh"])
+def test_a_later_press_at_a_held_presss_point_never_drags_the_held_presss_sheet(
+    change: str, also: bool
+) -> None:
+    """#386's second review. As above, and the user releases the held press and presses the gutter
+    at the same pixel, the next sheet's, after the double-click time, so that VCL counts a new
+    click. LibreOffice is busy: the release's listener and the new press's wait, and the gesture
+    comes first. The held press's record, which its release's listener clears, still has that
+    point, so an earlier build of this fix took its sheet for the pressed one, and the drag carried
+    it, as `main` did. The drag starts only if the sheet the user pressed is a pick too."""
+    owner, dragged, there = moved_under_a_held_press(change, also)
+    point = owner.tree.origin
+    native_release(owner, HIT_X - 10)
+    native_press(owner, owner.book.names().index(there), x=HIT_X - 10)
+    assert owner.tree.origin == point
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == ([picks(owner)] if also else [])
+
+
+def test_a_drag_from_the_point_of_a_ctrl_press_that_deselected_its_sheet_drags_nothing() -> None:
+    """Bravo, Charlie and Delta picked; a Ctrl+press on Charlie deselects it, and its listener
+    runs. With the button held, the wheel scrolls Delta under the press. The gesture's origin now
+    shows Delta, a pick, but the user pressed Charlie, which a build that mapped the origin
+    alone took for Delta: the drag carried Bravo and Delta. A later press there would have pressed
+    Delta; the list cannot tell which, so no drag starts."""
+    owner = sheet_list(Book(list(NAMES)))
+    owner.tree.visible = 4
+    click(owner, row("Bravo"))
+    for name in ("Charlie", "Delta"):
+        queued_click(owner, row(name))
+        owner.run_queue()
+    dragged = bind_drag(owner)
+    native_press(owner, row("Charlie"), MOD1)
+    owner.run_queue()
+    assert picks(owner) == ["Bravo", "Delta"]
+    wheel(owner, 1)
+    owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == []
+
+
+def test_a_drag_from_another_point_is_not_refused_for_a_press_whose_release_waits() -> None:
+    """Bravo and Delta picked; a Ctrl+press on Bravo deselects it, its listener runs, and the user
+    releases it while LibreOffice is busy, so the release's listener waits. A press on Delta,
+    dragged before its listener: the gesture's origin is not the deselecting press's point, so the
+    gesture is the later press's, and the drag carries Delta."""
+    owner = sheet_list(Book(list(NAMES)))
+    click(owner, row("Bravo"))
+    queued_click(owner, row("Delta"))
+    owner.run_queue()
+    dragged = bind_drag(owner)
+    native_press(owner, row("Bravo"), MOD1)
+    owner.run_queue()
+    native_release(owner, LABEL_X)
+    native_press(owner, row("Delta"))
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [["Delta"]]
 
 
 @pytest.mark.parametrize("raced", [True, False], ids=["before-the-write", "after-it"])

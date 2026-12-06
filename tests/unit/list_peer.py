@@ -195,7 +195,7 @@ METHODS = (
     "mouse_released",
     "press_failed",  # From #318 on.
     "_pressed_sheet_in_place",
-    "_origin_sheet",  # From #335's fix on.
+    "_pressed_sheets",  # From #335's fix on.
     "end_drag",
     "clear_drag_feedback",
     "follow_tabs",

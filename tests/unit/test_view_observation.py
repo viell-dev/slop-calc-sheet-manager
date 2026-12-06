@@ -653,7 +653,7 @@ def from_alfa() -> Any:
 def drag_list() -> tuple[Any, Any, Any, list[Any]]:
     """A list showing Alfa, Bravo and Charlie with Alfa picked, wired for the real drag start.
 
-    `start_drag`, `refresh`, `_refresh`, `_current_picks`, `_picks_at`, `_origin_sheet`, the
+    `start_drag`, `refresh`, `_refresh`, `_current_picks`, `_picks_at`, `_pressed_sheets`, the
     identity checks, the refresh schedule, the picks and `uno_reorder.is_current_as_reported` are
     the shipped code; Calc's sheets, the tree and the drag source are fakes. Work the list posts
     waits in the returned queue, so a test can tell what ran inside the gesture listener from what
@@ -762,7 +762,7 @@ def drag_list() -> tuple[Any, Any, Any, list[Any]]:
     bind("_hold_toggles", {})
     bind("_current_picks", {"Ref": Ref})
     bind("_picks_at", {"Ref": Ref})
-    bind("_origin_sheet", {"RowGeometry": RowGeometry, "_Press": Any})
+    bind("_pressed_sheets", {"RowGeometry": RowGeometry, "_Press": Any})
     owner._position = (0, ROW)  # Where presses and the gesture's origin map the rows (#335).
     bind(
         "start_drag",
