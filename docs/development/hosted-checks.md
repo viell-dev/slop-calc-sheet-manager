@@ -50,9 +50,9 @@ Windows session 0. The workflow installs the MSI pinned in `ci/libreoffice.json`
 `ci/install-windows.ps1`, builds the OXT with LibreOffice's Python, and runs
 `tests/ui/run_windows_ui.py`: one private office with the `win` interface, a fresh profile with
 Tip of the Day, the first-start dialog and LibreOffice's application updater turned off, and
-the synthetic 80-sheet workbook
-maximised to the desktop with the Sheet Manager deck shown. `tests/ui/winput.py` sends keys and
-pointer input through Windows' `SendInput` with the same interface as the X11 helper, so the suite
+the synthetic 80-sheet workbook maximised to the desktop with the Sheet Manager deck shown.
+`tests/ui/winput.py` sends keys and pointer input through Windows' `SendInput` with the same
+interface as the X11 helper, so the suite
 runs the shared checks of `tests/ui/*_checks.py` and `rename_dialog.py` themselves rather than
 copies, with `workbook.py`'s fixture and `check_loop.py`'s loop, and reads the results back
 through public UNO as on Linux. Window and screen geometry are read from the live desktop;
