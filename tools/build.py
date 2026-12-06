@@ -9,10 +9,10 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 try:
-    from .catalogues import Language, compile_mo, reviewed_languages
+    from .catalogues import Language, compile_mo, reviewed_languages, surface_pairs
     from .release_data import version_parts
 except ImportError:  # Direct invocation: python tools/build.py.
-    from catalogues import Language, compile_mo, reviewed_languages
+    from catalogues import Language, compile_mo, reviewed_languages, surface_pairs
     from release_data import version_parts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,6 +121,12 @@ def build(output: Path, root: Path = ROOT, *, translation_preview: bool = False)
                 lang.messages
             )
         members.update(lang.files)
+        if any(name.startswith(f"help/{locale}/") for name in lang.files):
+            # LibreOffice selects one Help database for the locale before looking up its topic.
+            # Keep each English topic available in that database while its translation is pending.
+            for source, target in surface_pairs(root, locale):
+                if source.startswith("help/en/") and source in members:
+                    members.setdefault(target, members[source])
     if any(lang.included for lang in languages.values()):
         localized_metadata(members, languages)
     for name in PACKAGE_FILES:

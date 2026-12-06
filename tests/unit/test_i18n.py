@@ -15,6 +15,7 @@ from string import Formatter
 import pytest
 
 from sheet_manager import i18n
+from tools import build as builder
 from tools.build import DESCRIPTION_NS, OOR_NS, ROOT, XLINK_HREF, XML_LANG, build
 from tools.catalogues import HELP_TOPIC, compile_mo, read_po, review_key, reviewed_languages
 
@@ -135,7 +136,9 @@ def test_preview_is_reproducible_and_localizes_all_packaged_surfaces(tmp_path: P
 COMMENT = "https://github.com/example/project/issues/1#issuecomment-2"
 
 
-def test_release_only_packages_reviewed_text(tmp_path: Path) -> None:
+def test_release_only_packages_reviewed_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = tmp_path / "input"
     root.mkdir()
     for directory in ("extension", "locale", "src"):
@@ -160,10 +163,19 @@ def test_release_only_packages_reviewed_text(tmp_path: Path) -> None:
         english = (root / "extension" / source).read_text(encoding="utf-8")
         translated = (root / "extension" / target).read_text(encoding="utf-8")
         keys[review_key("surface", source, english, translated)] = COMMENT
+    additional_help = "help/en/dev.viell.sheetmanager/another.xhp"
+    english_topic = (root / f"extension/help/en/{HELP_TOPIC}").read_text(encoding="utf-8")
+    (root / "extension" / additional_help).write_text(
+        english_topic.replace("index.xhp", "another.xhp"), encoding="utf-8"
+    )
+    monkeypatch.setattr(builder, "EXTENSION_FILES", (*builder.EXTENSION_FILES, additional_help))
     approvals.write_text(json.dumps({"sv": keys}), encoding="utf-8")
     released = build(tmp_path / "reviewed", root)
     with zipfile.ZipFile(released) as archive:
         assert set(surfaces.values()) <= set(archive.namelist())
+        assert archive.read(additional_help.replace("/en/", "/sv/")) == archive.read(
+            additional_help
+        )
         assert b'<name lang="sv">Bladhanteraren</name>' in archive.read("description.xml")
         assert b'<value xml:lang="sv">Bladhanteraren</value>' in archive.read("Sidebar.xcu")
         assert b'<src lang="sv"' in archive.read("description.xml")
@@ -206,7 +218,7 @@ def test_release_only_packages_reviewed_text(tmp_path: Path) -> None:
         ):
             assert translations.gettext(text) == text
     language = reviewed_languages(root)["sv"]
-    assert language.pending_surfaces == 2
+    assert language.pending_surfaces == 3
     assert language.pending_messages == len(catalogue) - 2
 
 

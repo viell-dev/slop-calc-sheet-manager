@@ -197,8 +197,10 @@ Release tooling uses the default OXT. It includes a message only while the recor
 matches its English source and translation. The sidebar titles and extension display name follow the
 same rule. Each localized Help file and the Extension Manager description have separate keys
 covering the whole English and translated file. Each pending message or file falls back to English
-while approved translations continue to ship. The dry-run plan lists included languages and pending
-counts for each language. Release notes report partial translations.
+while approved translations continue to ship. LibreOffice selects a Help database by language,
+so a partially translated Help directory includes English copies of its pending topics. The
+dry-run plan lists included languages and pending counts for each language. Release notes report
+partial translations.
 
 Use the pull request's `translation-preview` CI artifact for language review. Its OXT has a
 `-translation-preview` suffix and includes translations awaiting review. Compare each approved pair
