@@ -103,9 +103,10 @@ If Sheet Manager does not work in an environment where it is expected to, please
   builds start a drag only from a picked sheet, so such a drag does not start: drag again. A drag
   after the sheets moved under the held button, as when you turn the mouse wheel before you move the
   pointer, then starts only if the sheet now at the point you pressed is picked too, since the list
-  cannot tell it from a drag begun by a quick second press at that point. Release and drag again. A
-  Ctrl+click in the left gutter of a picked sheet that you drag at once can still drag every
-  picked sheet, that one included
+  cannot tell it from a drag begun by a quick second press at that point. Release and drag again. In
+  every build, a Ctrl+click in the left gutter of a picked sheet that you drag before the list has
+  handled the click, as while LibreOffice is busy, can drag every picked sheet, that one included.
+  It has been seen only in simulation, and one Undo restores the order
   ([#391](https://github.com/viell-dev/slop-calc-sheet-manager/issues/391)).
 - **A quick short drag of many sheets on gtk3.** With several hundred sheets picked and
   LibreOffice's gtk3 interface, a drag that comes back to the row where it began within about a
