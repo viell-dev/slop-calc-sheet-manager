@@ -22,8 +22,8 @@ COPY, MOVE, LINK, DEFAULT = (
 )
 
 # The actions that drops and drags over the list report, measured on 26.8.3.1: a plain drag's move
-# with ACTION_DEFAULT, Ctrl's copy, Ctrl+Shift's link, and none, which gtk3 reports over the list
-# while Ctrl is held.
+# with ACTION_DEFAULT, Ctrl's copy, Ctrl+Shift's link, and none, which gtk3 reported over the list
+# while Ctrl was held when the drag offered only a move.
 ACTIONS = {"move": MOVE | DEFAULT, "copy": COPY, "link": LINK, "none": 0}
 
 

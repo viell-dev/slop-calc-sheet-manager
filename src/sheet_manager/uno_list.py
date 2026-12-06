@@ -551,9 +551,10 @@ drag and its drop as a move whatever the action: it only ever moves sheets. Ctrl
 Ctrl+Shift for a link. gen intersects that action with the drag source's and, when nothing is left,
 ends the drop at the button's release without calling the list's `drop`, while showing the move
 cursor that the list's acceptance chose (`SelectionManager::updateDragAction` and `handleDragEvent`,
-read in 26.8.3.1; measured on gen). gtk3 and Windows deliver such a drop anyway, as a copy that the
-list accepts as a move (`GtkInstDropTarget`, `dndOleKeysToAction`). The private flavor keeps every
-other target from accepting the drag, whatever action it offers (`MIME`).
+read in 26.8.3.1; measured on gen). With every action offered, gen delivers that drop as a copy or
+a link. gtk3 delivers it whatever the drag offers, as the move that the list accepted (measured),
+and Windows as a copy (`dndOleKeysToAction`, read only). The private flavor keeps every other
+target from accepting the drag, whatever action it offers (`MIME`).
 
 A held press's write (#359). A plain press on a picked row keeps the picks, and the engine leaves
 the tree as it was until the release (`WAIT_UPEVT`): the tree already shows every pick, and only
