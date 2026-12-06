@@ -170,6 +170,7 @@ def check_drag_after_the_wheel_while_held(book):
     assert evidence["undo_added"] == ["Move Sheets"], evidence
     book.document.getUndoManager().undo()
     wait_until(lambda: book.order() == before, "one undo to restore the order")
+    book.show_row(0)  # Back to the top, where the checks that follow expect the list.
     return evidence
 
 
@@ -208,6 +209,9 @@ def check_drag_two_sheets(book, fraction, gap):
 
 
 def check_drop_in_place_and_escape(book):
+    # Row 6 must not be the top row in view: a drag resting there autoscrolls, and the drop
+    # then lands on a row that scrolled under the pointer.
+    book.show_row(0)
     book.click(6)
     before, undo_before = book.order(), book.undo_titles()
     drag(book, 6, 6, 0.8)
