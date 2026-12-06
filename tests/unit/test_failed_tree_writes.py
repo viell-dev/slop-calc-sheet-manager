@@ -322,8 +322,8 @@ def test_265_an_assistive_pick_made_before_a_replacement_is_not_taken_after_it()
 
 
 def test_a_stale_native_selection_is_cleared_after_the_tab_baseline() -> None:
-    """The clear that #265 needs is a native write `main` did not make. If it fails, the
-    refresh has already taken Calc's tabs as its baseline (#243's third review)."""
+    """The clear added by #265 can fail after the refresh has already taken Calc's tabs as its
+    baseline (#243's third review)."""
     owner = sheet_list(Book(list(NAMES)))
     owner.tree.assistive_select("Charlie")
     owner.book.replace("Charlie")
@@ -340,7 +340,7 @@ def test_a_stale_native_selection_is_cleared_after_the_tab_baseline() -> None:
 
 
 def test_a_lost_proof_over_an_empty_tree_writes_nothing() -> None:
-    """No redundant clear: one failing would be a failure `main` cannot have (#243, #236)."""
+    """An empty tree after a lost proof needs no clear (#243, #236)."""
     owner = sheet_list(Book(list(NAMES)))
     owner.book.replace("Delta")
     start = len(owner.faults.calls)
@@ -399,7 +399,7 @@ def test_a_moved_single_pick_is_shown_once_its_row_is_selected() -> None:
 
 def test_a_failed_clear_of_an_empty_tree_keeps_accessible_input() -> None:
     """With nothing picked, a write can only clear: if it fails, the tree is empty either way,
-    so an assistive pick made afterwards is the user's, as on `main`."""
+    so an assistive pick made afterwards is the user's."""
     owner = sheet_list(Book(list(NAMES)))
     owner.faults.fail("clearSelection")
     owner._queue_selection()
@@ -583,7 +583,7 @@ def test_an_assistive_pick_shown_again_in_full_before_a_failure_is_not_replaced(
 
 def test_a_pending_assistive_pick_shown_again_is_taken_if_only_the_repaint_fails() -> None:
     """The control: the re-shown selection is complete when only its repaint fails, so the
-    intake takes it as the user's, as `main` does."""
+    intake takes it as the user's."""
     owner = sheet_list(Book(list(NAMES)))
     click(owner, 0)
     owner.tree.assistive_only("Echo")
@@ -838,8 +838,8 @@ def test_a_kept_rows_refresh_leaves_a_waiting_assistive_selection_over_reordered
     """Review round two's plain-mode case, without any failure: Bravo and Delta are picked,
     and others move Delta to the top, so the picks' order differs from the rows'. A selection
     made through accessibility then waits for the intake. A refresh that keeps the rows wrote
-    Bravo and Delta over it for that order, and Move to Top moved them; `main` shows the
-    selection again. Kept rows still show it, so the refresh now leaves it to the intake."""
+    Bravo and Delta over it for that order, and Move to Top moved them. Kept rows still show the
+    newer selection, so the refresh leaves it to the intake."""
     owner = multi_pick_shown()
     owner.book.move("Delta", 0)
     changed(owner)
@@ -950,7 +950,7 @@ def test_rows_left_selected_by_a_failed_refresh_are_cleared_before_a_toggle(
 ) -> None:
     """Review round two, finding 1: the failed refresh dropped Bravo, but the tree kept showing
     it until the next intake. A Ctrl+click on Bravo, or Ctrl+Space with the cursor there, meant
-    to deselect it, picked it instead, and Move to Top moved it, where `main` refuses. The
+    to deselect it, picked it instead, and Move to Top moved it. The
     failed refresh now queues the write that clears the tree, as settling does, so the toggle
     inverts what the tree showed: here it selects Bravo on a tree that showed nothing."""
     owner = bravo_superseded_by_a_failed_reshow()
@@ -967,7 +967,7 @@ def test_a_refused_model_leaves_a_waiting_assistive_selection_to_the_intake() ->
     """Review round two, finding 3: Alfa picked, then Echo selected through accessibility,
     waiting for the intake, and a colour change's new data model is refused. The old model
     still shows Echo, so the failed refresh drops nothing and clears nothing, and the intake
-    takes Echo, as on `main`. Only a refresh whose new model is shown has replaced it."""
+    takes Echo. Only a refresh whose new model is shown has replaced it."""
     owner = sheet_list(Book(list(NAMES)))
     click(owner, 0)
     owner.tree.assistive_only("Echo")

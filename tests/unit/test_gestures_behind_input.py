@@ -251,7 +251,7 @@ def test_a_drag_across_the_write_of_a_key_that_holds_nothing_drags_the_pressed_s
 ) -> None:
     """A key that leaves the picks as the tree shows them and holds no range presses, then a press
     on another row, the key's write and the gesture before the press's listener. The write showed
-    the earlier picks over the press, and the drag carried them, on `main` and on #330 before
+    the earlier picks over the press and the drag carried them before #307, and in #330 before
     #324. The press changed the tree after the key, so the write is left undone (#307), and the
     drag carries the pressed sheet (#330's review)."""
     owner, dragged = clicked(picked[0])
@@ -282,7 +282,7 @@ def test_a_drag_across_an_earlier_clicks_write_drags_the_pressed_sheet(
 ) -> None:
     """A click whose listeners ran before the user pressed another row, then that click's write and
     the gesture before the press's listener. The write showed the click's picks over the press,
-    and the drag carried them, on `main` and on #330 before #324. The press changed the tree after
+    and the drag carried them before #307 and in #330 before #324. The press changed the tree after
     the click's listeners read the count, so the write is left undone (#307), and the drag
     carries the pressed sheet (#330's review)."""
     owner, dragged = clicked(picked)
@@ -478,7 +478,7 @@ def test_a_drag_from_a_pick_the_tree_stopped_showing_selected_carries_no_other_p
     both: the drag after it carried Bravo, which the tree did not show selected when the user
     pressed. The listener found the changes of the tree unaccounted, so the press's gesture now
     starts no drag. Before the listener, the intake takes the tree's Alfa, and between the
-    listener and its write no drag starts, as on `main`."""
+    listener and its write no drag starts."""
     owner, dragged = clicked("Alfa")
     queued_click(owner, row("Bravo"))
     owner.run_queue()
@@ -491,7 +491,7 @@ def test_a_drag_from_a_pick_the_tree_stopped_showing_selected_carries_no_other_p
 
 
 def test_a_click_on_a_pick_the_tree_stopped_showing_selected_picks_it() -> None:
-    """Control: the same press released in its row picks Alfa alone, as on `main`."""
+    """Control: the same press released in its row picks Alfa alone."""
     owner, _ = clicked("Alfa")
     queued_click(owner, row("Bravo"))
     owner.run_queue()
@@ -723,7 +723,7 @@ def test_a_drag_from_the_gutter_of_a_pick_drags_the_picks() -> None:
 @pytest.mark.parametrize(
     "listener,kept",
     [
-        # As on `main`: the gesture's intake took the Ctrl press's change before its listener ran,
+        # The gesture's intake takes the Ctrl press's change before its listener runs,
         # which then refuses the toggle, and the picks go with the notice.
         pytest.param(False, [], id="before-the-listener"),
         pytest.param(True, ["Delta"], id="after-it"),
@@ -750,7 +750,7 @@ def test_a_drag_from_a_pick_that_a_ctrl_press_deselected_drags_nothing(
 @pytest.mark.parametrize(
     "listener,carried",
     [
-        # A limit, as on `main`: the press changed nothing in the tree, and the list has not yet
+        # A limit (#391): the press changed nothing in the tree, and the list has not yet
         # toggled Bravo off, so Bravo is still a pick, and the drag carries it too.
         pytest.param(False, [["Bravo", "Delta"]], id="before-the-listener"),
         pytest.param(True, [], id="after-it"),
@@ -761,7 +761,7 @@ def test_a_ctrl_press_in_a_picks_gutter_drags_the_picks_only_before_its_listener
 ) -> None:
     """Bravo and Delta picked; a Ctrl+press in the gutter of Bravo's row, which the tree's hit
     test misses: it changes nothing natively (#342), and its listener toggles Bravo off. After the
-    listener, Bravo is no pick, and no drag starts, where `main` dragged Delta. Before it, the drag
+    listener, Bravo is no pick and no drag starts. Before it, the drag
     carries both picks, Bravo included, which the user meant to toggle off. The gesture's event
     has the modifiers of the motion, not of the press, so it cannot tell a Ctrl press (#391)."""
     owner, dragged = bravo_and_delta()
@@ -900,7 +900,7 @@ def test_a_later_press_at_a_held_presss_point_never_drags_the_held_presss_sheet(
     click. LibreOffice is busy: the release's listener and the new press's wait, and the gesture
     comes first. The held press's record, which its release's listener clears, still has that
     point, so an earlier build of this fix took its sheet for the pressed one, and the drag carried
-    it, as `main` did. The drag starts only if the sheet the user pressed is a pick too."""
+    it. The drag starts only if the sheet the user pressed is a pick too."""
     owner, dragged, there = moved_under_a_held_press(change, also)
     point = owner.tree.origin
     native_release(owner, HIT_X - 10)
@@ -954,7 +954,7 @@ def test_a_drag_from_another_point_is_not_refused_for_a_press_whose_release_wait
 def test_a_quick_press_after_an_escaped_drag_drags_the_picks_the_release_shows(
     raced: bool,
 ) -> None:
-    """Still as on `main`: Alfa and Bravo picked and dragged from Alfa, and Esc cancels the drag.
+    """Alfa and Bravo picked and dragged from Alfa, and Esc cancels the drag.
     Its release selects Alfa alone natively, and the release's write shows both picks again
     (#356). A quick press on Alfa, made before that write or after it, changes nothing natively,
     and the drag from it carries both, the picks the screen showed. The list cannot tell the

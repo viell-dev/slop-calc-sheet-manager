@@ -170,7 +170,7 @@ def test_a_refresh_that_keeps_the_rows_names_leaves_a_waiting_selection_to_the_i
 ) -> None:
     """The controls: a tab colour change rebuilds the rows under the same names in the same
     order and shows the waiting selection again, and a cell edit keeps the rows. The intake
-    takes the selection, so Move to Top moves Echo, or refuses after the clear, as on `main`."""
+    takes the selection, so Move to Top moves Echo, or refuses after the clear."""
     owner = alfa_then(assistive)
     notices = len(owner.notices)
     change(owner.book)
@@ -218,7 +218,7 @@ def test_a_ctrl_click_before_a_keys_write_does_not_drop_the_row_the_key_picked()
 
 
 def test_a_ctrl_click_on_another_row_before_a_keys_write_picks_nothing() -> None:
-    """The cost of the rule, where `main` acts correctly: Bravo picked, Ctrl+Space takes it out,
+    """The cost of holding toggles before the write: Bravo picked, Ctrl+Space takes it out,
     and a Ctrl+click on Delta before the key's write selects Delta natively. The listener cannot
     tell whether the tree showed the key's change when the user clicked, so it picks nothing,
     and the user clicks Delta again."""
@@ -235,7 +235,7 @@ def test_a_ctrl_click_on_another_row_before_a_keys_write_picks_nothing() -> None
 
 def test_keys_typed_before_their_write_still_act_on_the_picks_they_changed() -> None:
     """Keys are held only for presses: Ctrl+Space, Ctrl+Down and Ctrl+Space again, all handled
-    before the coalesced write, take Bravo out and put Charlie in, as on `main`."""
+    before the coalesced write, take Bravo out and put Charlie in."""
     owner = sheet_list(Book(list(NAMES)))
     click(owner, row("Bravo"))
     owner.tree_key(SPACE, MOD1)
@@ -416,7 +416,7 @@ def test_a_ctrl_click_whose_own_toggle_the_deferred_intake_saw_still_toggles(
 ) -> None:
     """The control: Bravo, or Bravo and Delta, picked; a Ctrl+click toggles `toggled` natively,
     and the tab sample runs before its listener, as #85 recorded, and defers the intake. The
-    tree differs from the picks only by that toggle, so the listener toggles as on `main`."""
+    tree differs from the picks only by that toggle, so the listener takes that toggle."""
     owner = sheet_list(Book(list(NAMES)))
     click(owner, row(start[0]))
     for name in start[1:]:
@@ -431,12 +431,11 @@ def test_a_ctrl_click_whose_own_toggle_the_deferred_intake_saw_still_toggles(
 
 
 def test_two_ctrl_clicks_handled_before_either_listener_pick_nothing() -> None:
-    """The cost of counting the tree's changes (#294), where `main` acts correctly: Bravo
-    picked; Ctrl+clicks on Delta and on Foxtrot, with the tab sample between their native
-    toggles, all before either listener. When the first listener runs, the tree has changed
-    twice since it showed the picks, and a second click cannot be told from a selection made
-    through accessibility, so the listener picks nothing and drops Bravo, with the notice, and
-    the second is held. `main` picks all three; the user selects again."""
+    """Bravo is picked, then Delta and Foxtrot are Ctrl+clicked, with the tab sample between
+    their native toggles, all before either listener (#294). When the first listener runs, the tree
+    has changed twice since it showed the picks. The list cannot tell a second click from an
+    accessibility selection, so the listener picks nothing and drops Bravo, with the notice, and
+    the second is held. Before #294 the list picked all three; now the user selects again."""
     owner = sheet_list(Book(list(NAMES)))
     click(owner, row("Bravo"))
     queued_click(owner, row("Delta"))
@@ -529,10 +528,10 @@ def test_a_ctrl_click_after_a_ctrl_cursor_key_on_a_deferred_selection_picks_noth
 def test_a_ctrl_key_between_a_ctrl_clicks_toggle_and_its_listener_picks_nothing(code: int) -> None:
     """The cost of holding those keys: Bravo picked, a Ctrl+click adds Delta natively, the tab
     sample defers the intake before the click's listener, as #85 recorded, and Ctrl+Space or
-    Ctrl+Down is typed before that listener runs. After Ctrl+Down, `main` picks Bravo and Delta,
-    as the user saw them. The key cannot tell the click's toggle from an accessibility
-    selection, so it drops the picks, with the notice, and the click's listener is held: the
-    user selects again."""
+    Ctrl+Down is typed before that listener runs. Before #291, Ctrl+Down in this sequence left
+    Bravo and Delta picked, as the user saw them. The key cannot tell the click's toggle from an
+    accessibility selection, so it drops the picks with the notice and holds the click's
+    listener. The user selects again."""
     owner = sheet_list(Book(list(NAMES)))
     click(owner, row("Bravo"))
     queued_click(owner, row("Delta"))
@@ -631,9 +630,9 @@ def test_keys_typed_after_a_refusal_before_its_write_leave_ctrl_space_held() -> 
     """The cost of keeping Space held after a refusal until its write, where the keys meant a
     set the list could have picked. Nothing picked; Bravo and Delta selected through
     accessibility; the tab sample; Ctrl+Space is refused; Down picks Bravo alone, Ctrl+Down moves
-    the cursor to Charlie, and Ctrl+Space, all before the refusal's write: `main` picks Bravo and
-    Charlie, as the keys mean. The tree still shows Bravo and Delta, so Ctrl+Space picks nothing
-    and drops Bravo, with the notice."""
+    the cursor to Charlie, and Ctrl+Space, all before the refusal's write. Without the hold,
+    those keys would pick Bravo and Charlie. The tree still shows Bravo and Delta, so Ctrl+Space
+    picks nothing and drops Bravo with the notice."""
     owner = sheet_list(Book(list(NAMES)))
     select_through_accessibility(owner, ["Bravo", "Delta"])
     sample(owner)
@@ -753,7 +752,7 @@ def in_flight() -> list[Any]:
     """Ctrl+clicks in flight: each start, click sequence and place of the tab sample among the
     clicks, leaving out an accessibility selection that the clicks before the sample undo, so
     that the sample finds the tree showing exactly the picks, none: no intake has then read
-    that selection, which is #294's case and acts as on `main`."""
+    that selection, which follows #294's rules for changes before intake."""
     starts: list[tuple[str, list[str], list[str]]] = [
         ("nothing picked", [], []),
         ("Bravo picked", ["Bravo"], []),
