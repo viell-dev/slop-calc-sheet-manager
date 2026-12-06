@@ -8,6 +8,7 @@ move of the sheets the drag carried. Real-input `drops_with_modifiers_held` show
 gtk3, gen and the Windows desktop.
 """
 
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
 
@@ -63,14 +64,30 @@ def _owner() -> Any:
         moved=[],
         posted=[],
     )
-    owner.geometry = lambda: SimpleNamespace(gap_at=lambda y: 3, row_height=20)
-    owner.peer = SimpleNamespace(invalidate=lambda flags: None)
+
+    def gap_at(y: int) -> int:
+        return 3
+
+    def invalidate(flags: int) -> None:
+        pass
+
+    def set_scroll(direction: int) -> None:
+        pass
+
+    def post(work: Callable[[], None], where: str) -> None:
+        owner.posted.append(work)
+
+    def move(drag: Any, gap: int) -> None:
+        owner.moved.append((drag.names, gap))
+
+    owner.geometry = lambda: SimpleNamespace(gap_at=gap_at, row_height=20)
+    owner.peer = SimpleNamespace(invalidate=invalidate)
     owner._height = lambda: 400
-    owner._set_scroll = lambda direction: None
+    owner._set_scroll = set_scroll
     clear = method(SOURCE, "SheetList", "clear_drag_feedback", {})
     owner.clear_drag_feedback = lambda: clear(owner)
-    owner.post = lambda work, where: owner.posted.append(work)
-    owner._move = lambda drag, gap: owner.moved.append((drag.names, gap))
+    owner.post = post
+    owner._move = move
     return owner
 
 

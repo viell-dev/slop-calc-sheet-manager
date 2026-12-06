@@ -74,8 +74,11 @@ def dnd_constant(path: str, name: str) -> int:
         assert full.startswith(prefix), full
         return DND_CONSTANTS[full.removeprefix(prefix)]
 
-    namespace = {
-        "cast": lambda kind, value: value,
+    def cast(kind: object, value: object) -> object:
+        return value
+
+    namespace: dict[str, object] = {
+        "cast": cast,
         "uno": SimpleNamespace(getConstantByName=by_name),
     }
     return eval(compile(ast.Expression(node.value), path, "eval"), namespace)
