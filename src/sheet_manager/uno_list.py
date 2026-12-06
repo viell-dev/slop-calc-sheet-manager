@@ -240,9 +240,11 @@ as on `main`; taking the pressed row as the tree's cursor in that listener would
 listener reads that mark, the record and `_range_start` before its native calls, and the anchor and
 the picks after them, while a UNO call can let queued work run: a key, an intake, a plain or Ctrl
 press's listener or a write run inside those calls sets or clears the mark, which advances
-`_range_revision`, and the count then compares as on `main` too. Following Calc's tabs there, for
-one, writes the picks again with the anchor elsewhere and clears the mark; a range press's listener
-there changes the picks. The anchors can still differ when the tree moves its cursor without the
+`_range_revision`, and the count then compares as on `main` too. A write sets the mark before its
+first native call and clears it once `select` has put the tree's cursor, so one that fails partway,
+after moving the list's anchor, leaves it set. Following Calc's tabs there, for one, writes the
+picks again with the anchor elsewhere and clears the mark; a range press's listener there changes
+the picks. The anchors can still differ when the tree moves its cursor without the
 list outside a press, as assistive technology might. A range from the other anchor that happens to
 add as many rows is then added as on `main`, and otherwise the press is refused. So a Ctrl+Shift
 press is decided otherwise than on `main` only after another window moved a sheet as above: it is
@@ -2248,6 +2250,8 @@ class SheetList:
         (`_write_can_wait`, #359).
         """
         self._write_waits = False
+        # Before its first native call, as `_move_tree_cursor` (#352).
+        self._mark_range(moved=True)
         names = self.names()
         cursor = self._selection.cursor
         if cursor is None or cursor.name not in names:
@@ -2493,6 +2497,10 @@ class SheetList:
         """
         if shown is None or shown != self._shown or self._unowned != self._shown_at:
             self._shown = None
+        # The caller may have moved the list's anchor, and a failure here can leave the tree's
+        # cursor anywhere: until `select` has put it at `_range_start`, a range press's listener
+        # that this runs inside compares its count as on `main` (#352).
+        self._mark_range(moved=True)
         with _OwnWrites(self) as start:
             model = self.tree.getModel()
             model.SelectionType = SINGLE

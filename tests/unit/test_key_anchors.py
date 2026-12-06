@@ -56,6 +56,7 @@ from tests.unit.list_peer import (
     UP,
     A,
     Book,
+    NativeFailure,
     bind_drag,
     changed,
     click,
@@ -1112,6 +1113,40 @@ def test_a_ctrl_shift_click_with_calc_tabs_followed_inside_its_listener_is_refus
     queued_click(owner, row("Echo"), MOD1)
     owner.run_queue()
     ctrl_shift_click_running(owner, "Hotel", lambda: owner.follow_tabs(["Bravo", "Echo"], "Bravo"))
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+
+
+@pytest.mark.parametrize(
+    "call",
+    ["move controls", "getModel", "SelectionType", "select", "select cleared", "select done"],
+)
+def test_a_ctrl_shift_click_with_a_failed_write_inside_its_listener_is_refused(call: str) -> None:
+    """As above, but the write of the tabs the list follows fails at `call`, its update of the move
+    controls or a native call, before it has put the tree's cursor where `_range_start` says: the
+    picks are the record again and the list's anchor is on Bravo, while no write cleared the mark.
+    A write sets the mark before its first native call, so one that fails inside those calls
+    leaves the count compared with the rows the list adds, as on `main`: refused, with the
+    notice."""
+    owner = clicked("Bravo")
+    queued_click(owner, row("Echo"), MOD1)
+    owner.run_queue()
+    update_moves = owner._update_moves
+
+    def fail_moves() -> None:
+        owner._update_moves = update_moves
+        raise NativeFailure(call)
+
+    def follow_failing() -> None:
+        if call == "move controls":
+            owner._update_moves = fail_moves
+        else:
+            owner.faults.fail(call)
+        owner.post(lambda: owner.follow_tabs(["Bravo", "Echo"], "Bravo"), "following tabs")
+        owner.run_queue()
+
+    ctrl_shift_click_running(owner, "Hotel", follow_failing)
+    assert owner._update_moves is update_moves and not owner.faults.armed
+    assert owner.failures == ["following tabs"]
     assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
 
 
