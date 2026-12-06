@@ -762,7 +762,7 @@ def drag_list() -> tuple[Any, Any, Any, list[Any]]:
     bind("_hold_toggles", {})
     bind("_current_picks", {"Ref": Ref})
     bind("_picks_at", {"Ref": Ref})
-    bind("_origin_sheet", {"RowGeometry": RowGeometry})
+    bind("_origin_sheet", {"RowGeometry": RowGeometry, "_Press": Any})
     owner._position = (0, ROW)  # Where presses and the gesture's origin map the rows (#335).
     bind(
         "start_drag",
