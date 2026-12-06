@@ -222,8 +222,11 @@ such as in `INDIRECT("'WIP North'.A1")`, is not changed; see
 [Known issues](./known-issues.md).
 
 Rename Sheets is unavailable, with the reason in its help text, in a read-only document, when the
-sheet structure is protected, when a target sheet is protected, or when undo is off. If the sheets
-change while the dialog is open, Rename refuses and says so in the dialog; cancel and try again.
+sheet structure is protected, when a target sheet is protected, or when undo is off.
+<Unreleased /> It is also unavailable in a shared spreadsheet because Calc can discard the names
+when you save. Recording changes in an unshared spreadsheet still allows batch rename.
+If the sheets change while the dialog is open, Rename refuses and says so in the dialog; cancel
+and try again.
 If Calc refuses a name part-way, Rename Sheets undoes its own step, checks that every sheet has
 its old name again, and says which name Calc refused. If it cannot confirm that, a message asks
 you to check the sheet names.

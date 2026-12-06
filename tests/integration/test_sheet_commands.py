@@ -19,6 +19,7 @@ from main_thread import close_after
 from sheet_list_view import on_main_thread
 
 from sheet_manager import uno_menu
+from sheet_manager.rename import plan_renames
 from sheet_manager.uno_calc import command_state, prop, query_command, select_tabs, selected_tabs
 from sheet_manager.uno_menu import (
     COMMANDS,
@@ -31,6 +32,7 @@ from sheet_manager.uno_menu import (
     TAB_COLOR,
     SheetMenu,
 )
+from sheet_manager.uno_rename import apply_renames, preflight
 from sheet_manager.uno_reorder import snapshot
 from sheet_manager.uno_structure import monitor_for
 
@@ -651,7 +653,34 @@ def shared_command_states(context, document):
     return {
         "native_states": {COMMANDS[i]: enabled for i, enabled in native.items()},
         "refusals": refusals,
+        "batch_rename": check_shared_batch_rename(context, document),
     }
+
+
+def check_shared_batch_rename(context, document):
+    picked = ["Bravo", "Charlie"]
+    popup = states(context, document, picked)
+    before_view = view_of(context, document)
+    before_names = identities(document)
+    before_history = list(document.UndoManager.AllUndoActionTitles)
+    observed = snapshot(document)
+    plan = plan_renames(tuple(before_names), [("Bravo", "New Bravo"), ("Charlie", "New Charlie")])
+    checked = {}
+    applied = []
+
+    def invoke():
+        checked["preflight"] = preflight(context, document, observed, plan)
+        applied.append(apply_renames(context, document, observed, plan))
+
+    on_main_thread(context, invoke)
+    enabled, reason, _ = popup[RENAME_SHEETS]
+    assert not enabled and "shared spreadsheet" in reason, (popup, applied)
+    assert checked["preflight"] == reason, checked
+    assert applied[0].status == "refused" and applied[0].message == reason, applied
+    assert identities(document) == before_names
+    assert view_of(context, document) == before_view
+    assert list(document.UndoManager.AllUndoActionTitles) == before_history
+    return reason
 
 
 def exercise(context, desktop, directory, output):

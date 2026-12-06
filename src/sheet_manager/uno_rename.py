@@ -21,7 +21,9 @@ undo context, verifies the result, and on failure undoes only its own group and 
   (`ScUndoRenameTab::DoChange`, checked in the 26.2.1.2 and 26.8.1.1 sources), so this adapter,
   unlike Show and moves, does not require the document's window to be active.
 - Protected sheets are refused although the API renames them, because Calc's own Rename refuses
-  them. Hidden sheets are allowed: nothing is viewed. Recording changes is allowed, as in Calc.
+  them. Hidden sheets are allowed: nothing is viewed. In shared spreadsheets Calc can discard
+  batch names on save, so refuse before changing any sheet (#387). Recording changes in an
+  unshared spreadsheet is allowed.
 - A failure before any call changed a name never undoes anything: an empty context leaves no
   undo step, and the user's previous action stays on top. After a verified recovery, the failed
   group's redo entry is removed, so Redo cannot replay a partial batch.
@@ -31,6 +33,7 @@ from typing import Any
 
 from sheet_manager.i18n import tr
 from sheet_manager.rename import Plan, plan_renames, quoted
+from sheet_manager.uno_calc import is_document_shared
 from sheet_manager.uno_reorder import Result, Snapshot, is_current, undo_steps
 
 
@@ -62,6 +65,8 @@ def _refusal(context: Any, document: Any, observed: Snapshot, targets: list[str]
             return tr("This document is read-only.")
         if document.isProtected():
             return tr("The document's sheet structure is protected.")
+        if is_document_shared(document):
+            return tr("Sheets cannot be renamed in a shared spreadsheet.")
         undo = document.getUndoManager()
         if not document.getPropertyValue("IsUndoEnabled") or undo.isLocked():
             return tr("Enable undo before renaming sheets.")

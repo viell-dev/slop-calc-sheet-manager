@@ -41,7 +41,9 @@ If Sheet Manager does not work in an environment where it is expected to, please
   Rename Sheet and Tab Color. Calc automatically records changes when sharing starts, which
   also makes Delete Sheet and moves unavailable. Insert Sheet and Hide Sheet remain available
   under their usual conditions
-  ([#379](https://github.com/viell-dev/slop-calc-sheet-manager/issues/379)).
+  ([#379](https://github.com/viell-dev/slop-calc-sheet-manager/issues/379)). **Rename Sheets…** is
+  also unavailable because Calc can discard batch names when saving a shared spreadsheet
+  ([#387](https://github.com/viell-dev/slop-calc-sheet-manager/issues/387)).
 - **Unavailable menu actions.** Native popup rendering can hide disabled commands and move
   actions, and their help text. In the gen backend, use Down to highlight the first available
   entry; Home can leave no entry highlighted when the leading actions are unavailable. Alt move
