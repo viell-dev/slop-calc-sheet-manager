@@ -16,27 +16,52 @@ from sheet_manager.reorder import Sheet, target_order
 from sheet_manager.uno_calc import select_tabs
 
 
-def drag(book, source, target, fraction, *, hold=0.0, cancel=False, shot=None, modifiers=()):
-    """Press on `source` with `modifiers` held for the press alone, as a Ctrl+press then dragged:
-    held through the drop, Ctrl makes gen's drop a copy, which the list refuses."""
+def drag(
+    book,
+    source,
+    target,
+    fraction,
+    *,
+    hold=0.0,
+    cancel=False,
+    shot=None,
+    modifiers=(),
+    keep=False,
+    during=(),
+):
+    """Press on `source` with `modifiers` held, as a Ctrl+press, glide 12 pixels down, which makes
+    the drag gesture, and on to `target`. The modifiers are released after the press unless `keep`
+    holds them through the drop; `during` keys go down after the gesture and stay down through the
+    drop. Ctrl held at the drop asks for a copy and Ctrl+Shift for a link (#398)."""
     start = book.point(source)
     end = book.point(target, fraction)
-    for modifier in modifiers:
-        book.lab.input.key(modifier, True)
+    held = []
     try:
-        book.pointer.press(*start)
-        time.sleep(0.1 if modifiers else 0)
+        for modifier in modifiers:
+            book.lab.input.key(modifier, True)
+            held.append(modifier)
+        try:
+            book.pointer.press(*start)
+            time.sleep(0.1 if modifiers else 0)
+        finally:
+            if not keep:
+                for modifier in reversed(held):
+                    book.lab.input.key(modifier, False)
+                held.clear()
+        book.pointer.glide(start, (start[0], start[1] + 12))
+        for key in during:
+            book.lab.input.key(key, True)
+            held.append(key)
+        book.pointer.glide((start[0], start[1] + 12), end)
+        time.sleep(0.4 + hold)
+        if shot:
+            book.lab.screenshot(shot)
+        if cancel:
+            book.lab.input.tap("Escape", pause=0.3)
+        book.pointer.release()
     finally:
-        for modifier in reversed(modifiers):
-            book.lab.input.key(modifier, False)
-    book.pointer.glide(start, (start[0], start[1] + 12))
-    book.pointer.glide((start[0], start[1] + 12), end)
-    time.sleep(0.4 + hold)
-    if shot:
-        book.lab.screenshot(shot)
-    if cancel:
-        book.lab.input.tap("Escape", pause=0.3)
-    book.pointer.release()
+        for key in reversed(held):
+            book.lab.input.key(key, False)
     time.sleep(1.0)
 
 
@@ -50,12 +75,12 @@ def pick(book, rows):
     return names
 
 
-def drag_moves(book, source, target, picked, case):
-    """Drag from `source` to the gap above `target` and check that exactly `picked` moved there,
-    as one undo step that keeps them picked; then undo it."""
+def drag_moves(book, source, target, picked, case, **keys):
+    """Drag from `source` to the gap above `target`, with `drag`'s `keys`, and check that exactly
+    `picked` moved there, as one undo step that keeps them picked; then undo it."""
     before, undo_before = book.order(), book.undo_titles()
     expected = list(target_order([Sheet(name) for name in before], picked, "drop", target))
-    drag(book, source, target, 0.25, shot=f"drag-pressed-{case}")
+    drag(book, source, target, 0.25, shot=f"drag-pressed-{case}", **keys)
     try:
         wait_until(lambda: book.order() != before, f"{case}: the drop to move the sheets")
     except AssertionError as error:
@@ -119,6 +144,36 @@ def check_drags_carry_the_pressed_sheet(book):
     evidence["ctrl_press_deselected"] = deselected
     assert deselected["order_unchanged"] and deselected["undo_unchanged"], evidence
     assert deselected["selection"] == [NAMES[4], NAMES[6]], evidence
+    return evidence
+
+
+def check_drops_with_modifiers_held(book):
+    """A drop moves the sheets its drag carried whatever modifiers are held at it (#398).
+
+    Ctrl asks for a copy and Ctrl+Shift for a link; the list only moves. The drag offers every
+    action, because gen ends a drop whose action the drag does not offer at the release, without
+    the list's `drop`. Each drop is one undo step that keeps the moved sheets picked: Ctrl held
+    from a Ctrl+press that added a row through its drop, and Ctrl or Ctrl+Shift pressed after the
+    gesture and held through the drop. A drag that offered only a move lost these drops on gen,
+    and nothing moved.
+    """
+    evidence = {}
+    pick(book, [2, 5])
+    evidence["ctrl_held_from_the_press"] = drag_moves(
+        book,
+        7,
+        12,
+        [NAMES[2], NAMES[5], NAMES[7]],
+        "ctrl_held_from_the_press",
+        modifiers=("Control_L",),
+        keep=True,
+    )
+    for case, keys in {
+        "ctrl_pressed_during_the_drag": ("Control_L",),
+        "ctrl_shift_pressed_during_the_drag": ("Control_L", "Shift_L"),
+    }.items():
+        picked = pick(book, [2, 5])
+        evidence[case] = drag_moves(book, 2, 10, picked, case, during=keys)
     return evidence
 
 

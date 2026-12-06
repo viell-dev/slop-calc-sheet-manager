@@ -1336,7 +1336,7 @@ def scroll_unseen(owner: Any, start: int) -> None:
 def bind_drag(owner: Any) -> list[list[str]]:
     """Bind the real `start_drag`, with the document's checks stubbed to pass: it is writable and
     unprotected, and `is_current_as_reported` finds the rows current. Returns the sheets of each
-    drag started, in order."""
+    drag started, in order; `owner.drag_actions` has the actions each one offered."""
     methods, _ = _parsed(owner.source)
     namespace = dict(owner.namespace)
 
@@ -1354,13 +1354,16 @@ def bind_drag(owner: Any) -> list[list[str]]:
         _Transferable=transferable,
         _Drag=drag,
         uuid=SimpleNamespace(uuid4=lambda: SimpleNamespace(hex="token")),
-        ACTION_MOVE=2,
+        ACTION_MOVE=source_methods.dnd_constant(owner.source, "ACTION_MOVE"),
+        DRAG_ACTIONS=source_methods.dnd_constant(owner.source, "DRAG_ACTIONS"),
     )
     owner.start_drag = _load(owner.source, methods["start_drag"], namespace).__get__(owner)
     dragged: list[list[str]] = []
+    owner.drag_actions = []
 
-    def start(*arguments: object) -> None:
+    def start(event: object, actions: int, *arguments: object) -> None:
         dragged.append(list(owner._drag.names))
+        owner.drag_actions.append(actions)
 
     owner._drag, owner._listeners = None, {"source": None}
     owner._drag_source = SimpleNamespace(startDrag=start)

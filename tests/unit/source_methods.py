@@ -2,6 +2,7 @@
 
 import ast
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,3 +46,39 @@ def constant(path: str, name: str) -> Any:
         and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
     )
     return ast.literal_eval(node.value)
+
+
+# `com.sun.star.datatransfer.dnd.DNDConstants`, as LibreOffice's IDL defines them.
+DND_CONSTANTS = {
+    "ACTION_NONE": 0,
+    "ACTION_COPY": 1,
+    "ACTION_MOVE": 2,
+    "ACTION_COPY_OR_MOVE": 3,
+    "ACTION_LINK": 4,
+    "ACTION_DEFAULT": -128,
+}
+
+
+def dnd_constant(path: str, name: str) -> int:
+    """A module-level assignment built from `DNDConstants`, evaluated with the IDL's values."""
+    tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+    node = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
+    )
+    prefix = "com.sun.star.datatransfer.dnd.DNDConstants."
+
+    def by_name(full: str) -> int:
+        assert full.startswith(prefix), full
+        return DND_CONSTANTS[full.removeprefix(prefix)]
+
+    def cast(kind: object, value: object) -> object:
+        return value
+
+    namespace: dict[str, object] = {
+        "cast": cast,
+        "uno": SimpleNamespace(getConstantByName=by_name),
+    }
+    return eval(compile(ast.Expression(node.value), path, "eval"), namespace)

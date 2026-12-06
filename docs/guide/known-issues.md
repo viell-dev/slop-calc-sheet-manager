@@ -117,6 +117,10 @@ If Sheet Manager does not work in an environment where it is expected to, please
   drag made while LibreOffice is busy with other work can still act as a click, because of how
   LibreOffice reads the pointer there
   ([#381](https://github.com/viell-dev/slop-calc-sheet-manager/issues/381)).
+- **A drop with Ctrl held, with gen.** With LibreOffice's gen interface, a drag that you drop while
+  Ctrl or Ctrl+Shift is held moves nothing, and nothing says why. Release the keys before you
+  release the button. <Unreleased /> Later builds move the sheets
+  ([#398](https://github.com/viell-dev/slop-calc-sheet-manager/issues/398)).
 - **Correcting a range in 0.0.11.** After a range made with Shift, a Shift+click further in, or on
   the other side of its start, clears the selection, with the notice. Click again. Later builds
   pick the corrected range, <Unreleased since="0.0.12" /> as 0.0.10 does
