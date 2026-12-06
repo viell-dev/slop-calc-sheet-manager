@@ -763,7 +763,8 @@ def test_a_ctrl_press_in_a_picks_gutter_drags_the_picks_only_before_its_listener
     test misses: it changes nothing natively (#342), and its listener toggles Bravo off. After the
     listener, Bravo is no pick and no drag starts. Before it, the drag
     carries both picks, Bravo included, which the user meant to toggle off. The gesture's event
-    has the modifiers of the motion, not of the press, so it cannot tell a Ctrl press (#391)."""
+    has the modifiers of the motion, not of the press, so it cannot tell that the press was a Ctrl
+    press, and this stays a known limit (#391)."""
     owner, dragged = bravo_and_delta()
     native_press(owner, row("Bravo"), MOD1, x=HIT_X - 10)
     assert owner.tree.shown() == ["Bravo", "Delta"]

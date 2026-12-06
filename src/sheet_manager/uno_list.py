@@ -530,6 +530,12 @@ Ctrl+press in the gutter of a pick changes nothing natively, and the list toggle
 in the press's listener. A gesture before that listener still finds the pressed sheet among the
 picks, and the drag carries them all, that sheet included. The gesture's event has the modifiers
 of the motion, not of the press, and a plain press in a pick's gutter must still drag the picks.
+Refusing a gesture whose event still has Ctrl held would miss a Ctrl released before that motion,
+and would refuse drags that the press's listener allows: a Ctrl+press on the label of a row that is
+not picked, which adds that row, a Ctrl+Shift+press that adds a range, and a plain press with Ctrl
+pressed before the motion. In the gutter of a row that is not picked, the gesture already refuses
+the drag before the listener. The event's modifiers are also VCL's key codes (`KEY_MOD1`), not
+`KeyModifier`'s. So the exception stays a known limit.
 
 The release after a drag (#356). A plain press on a selected row leaves VCL's selection engine
 waiting for the button's release, which then selects that row alone (`WAIT_UPEVT`). A drag takes the
