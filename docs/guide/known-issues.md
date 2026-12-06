@@ -140,6 +140,13 @@ If Sheet Manager does not work in an environment where it is expected to, please
   ([#352](https://github.com/viell-dev/slop-calc-sheet-manager/issues/352)). In later builds,
   <Unreleased /> the Ctrl+Shift+click adds the range from where the range started, as Shift+click
   does.
+- **A range after a refused Ctrl+Shift+click.** With no sheet picked, a Ctrl+Shift+click made just
+  after assistive technology changed the selection is refused and clears the selection, with the
+  notice. The keyboard cursor is then on the clicked sheet, but a Shift+click or Shift with an
+  arrow key after it selects from the sheet clicked before, and another Ctrl+Shift+click is
+  refused again. Click a sheet plainly first. In later builds, <Unreleased /> the range starts at
+  the clicked sheet
+  ([#392](https://github.com/viell-dev/slop-calc-sheet-manager/issues/392)).
 - **Large lists.** The list rebuilds after changes. During rapid sheet switches the active-sheet
   marker, and <Unreleased since="0.0.9" /> the list's accessible name, can lag. LibreOffice's tree
   control cannot update a single row in place, so the rebuild stays; the measurements and that

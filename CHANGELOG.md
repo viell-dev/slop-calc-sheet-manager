@@ -5,6 +5,10 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## Unreleased
 
+- After a Ctrl+Shift+click that cleared the selection with the notice while no sheet was picked, a
+  Shift+click, Shift with an arrow key or another Ctrl+Shift+click selects from the sheet of that
+  click, where the list shows its cursor, instead of from the sheet clicked before it
+  ([#392](https://github.com/viell-dev/slop-calc-sheet-manager/issues/392)).
 - Disable **Rename Sheets…** in shared spreadsheets, where Calc can discard the new names on save
   ([#387](https://github.com/viell-dev/slop-calc-sheet-manager/issues/387)).
 

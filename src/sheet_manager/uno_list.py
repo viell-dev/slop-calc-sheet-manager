@@ -214,9 +214,9 @@ a cursor key moves the anchor to the cursor, as VCL's own handling of that key d
 (#313). A refresh that drops a pick, whose row a range from the older anchor may include, drops the
 anchor too (#321), and a range press of a list without an anchor starts at `_range_start`. While the
 picks are the record the write showed, every row between the list's anchor and the tree's cursor is
-a pick, and the two ranges add the same rows, provided the anchor is a pick itself: a refusal that
-finds no picks to drop leaves the anchor where it was, while its write shows the cursor at the
-refused row (#392). A sheet that another window moved between them since the write, or out from
+a pick, and the two ranges add the same rows, provided the anchor is a pick itself. A refused range
+press moves the anchor to its row, where its write shows the tree's cursor, also when it finds no
+picks to drop (#392). A sheet that another window moved between them since the write, or out from
 between them, is in one of the two ranges alone, so the tree adds other rows than the list: the list
 adds its own range, which the write shows, and the press is unread (#352). Until its write, the
 record is unknown, so that a command or a drag writes the picks and acts on nothing (`_picks_at`),
@@ -260,8 +260,8 @@ range presses until a write has shown the cursor (`_hold_ranges`), except Space 
 a Shift key, which move the anchor and hold nothing (#390); the listener of each that runs held
 refuses its range as a held toggle is, holding toggles too, since the tree shows rows the press
 selected that the picks lack. A refused range press moves the anchor to its row before the refusal's
-write shows the cursor, unless it finds no picks to drop (#392), so it holds range presses too. A
-plain cursor key and type-ahead's jump move the anchor with the cursor as well, and hold range
+write shows the cursor, also when it finds no picks to drop (#392), so it holds range presses too.
+A plain cursor key and type-ahead's jump move the anchor with the cursor as well, and hold range
 presses in the same way, also when they leave both on their row (#326). A plain press
 on a row the record does not show leaves the tree showing that row alone, which takes at least one
 change for each row of `_shown` and one for its own, counted from when the tree showed `_shown`
@@ -2000,7 +2000,8 @@ class SheetList:
         the tree showed that the list has not taken, which that write clears, so the notice
         tells of them, as a refresh's drop of a waiting selection does. The record then ends,
         as at a drop: its intake takes nothing after this input, and the hold covers what the
-        record would have held.
+        record would have held. Without picks to drop, the range anchor stays where it was; a
+        refused range press moves it to its row itself (#392).
 
         `seen` is the count of the tree's changes that the list did not make, as the input read
         it (#294). The refusal sets the whole selection, which its write shows over every one
@@ -3545,9 +3546,8 @@ class SheetList:
                         # (`revision`); for a press the engine skipped, which ranged nowhere in
                         # the tree; with the record unknown; once a listener changed the picks
                         # without a write, as an earlier range press's does, whose anchor the
-                        # tree keeps for this one; and with an anchor the picks lack, which a
-                        # refusal that found no picks to drop leaves apart from the tree's
-                        # cursor (#392).
+                        # tree keeps for this one; and with an anchor the picks lack, for which
+                        # nothing makes the rows between it and the tree's cursor picks.
                         native = set(tree_range) - previous
                     if keys == SHIFT | MOD1 and unaccounted not in (0, len(native)):
                         # With another count, the tree changed otherwise too, or ranged from
@@ -3561,6 +3561,12 @@ class SheetList:
                         # `choose` rebound `picked` to a new list, so `before` is unchanged.
                         self._selection.picked = before
                         self._toggle_held_off(deferred, seen, waiting=True)
+                        # `choose` moved the cursor to this row, where the refusal's write shows
+                        # the tree's cursor and the tree makes its next anchor. The anchor goes
+                        # there too, as a drop of picks moves it, also when there were none: left
+                        # behind, a range after the write added rows from the older anchor that
+                        # the tree did not select (#392).
+                        self._selection.anchor = self._selection.cursor
                         self._hold_ranges()  # Its cursor moves before its write shows it (#313).
                     else:
                         self._user_picks = True

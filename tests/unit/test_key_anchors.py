@@ -26,11 +26,15 @@ differed; it now compares them with the rows the tree's range adds, and its writ
 range. It does so only while the picks are the record that the list's last write showed with the
 tree's cursor, and the list's anchor is a pick: after a press the engine skipped, a key, an intake,
 or a listener that changed the picks since that write, also input or a write run inside the
-listener's native calls, and from an anchor that a refusal with nothing to drop left behind (#392),
-the tree may have ranged against other picks or from another anchor than the list's, and the count
-compares with the rows the list adds, as before. A refresh run inside a range press's listener,
-after the last sheet's deletion, left the listener ranging from a row that no longer exists, which
-raised `IndexError`.
+listener's native calls, and from an anchor the picks lack, the tree may have ranged against other
+picks or from another anchor than the list's, and the count compares with the rows the list adds, as
+before. A refresh run inside a range press's listener, after the last sheet's deletion, left the
+listener ranging from a row that no longer exists, which raised `IndexError`.
+
+A refused range press that found no picks to drop left the list's anchor on its older row, while
+its write showed the tree's cursor on the refused row, where the tree makes its next anchor: a
+Shift+click, a Shift key or a Ctrl+Shift+click after it ranged in the list from the older row
+(#392). The anchor now moves to the cursor, as when the refusal drops picks.
 
 The real list runs over the simulated peer of `list_peer`, whose native range presses select from
 the tree's anchor, made at its cursor when it has none, and whose `select` and `clearSelection`
@@ -1149,25 +1153,62 @@ def test_a_ctrl_shift_click_with_a_failed_write_inside_its_listener_is_refused(c
     assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
 
 
-def test_a_ctrl_shift_click_after_an_empty_refusal_uses_the_lists_range() -> None:
+@pytest.mark.parametrize(
+    "then,wanted",
+    [
+        ("shift-click", ["Delta", "Echo", "Foxtrot"]),
+        ("shift-down", ["Delta", "Echo"]),
+        ("ctrl-shift-click", ["Delta", "Echo", "Foxtrot"]),
+    ],
+    ids=["shift-click", "shift-down", "ctrl-shift-click"],
+)
+def test_a_range_after_a_refusal_with_nothing_picked_starts_at_the_refused_row(
+    then: str, wanted: list[str]
+) -> None:
     """Bravo clicked and Ctrl+clicked again, so nothing is picked and the list's anchor is on
     Bravo. With Golf selected through accessibility, a Ctrl+Shift+click on Delta is refused, with
-    the notice: its write leaves the tree's cursor on Delta, while the refusal, which found no
-    picks to drop, left the list's anchor on Bravo (#392). A Ctrl+Shift+click on Foxtrot: the tree
-    adds Delta to Foxtrot, three rows, and the list Bravo to Foxtrot, five. The listener took the
-    tree's range and added the list's. An anchor that the picks lack can lie apart from the tree's
-    cursor over unpicked rows, so the count compares with the rows the list adds. The press is
-    refused with a second notice."""
+    the notice: its write shows nothing selected with the tree's cursor on Delta, where the tree
+    makes its next anchor. The refusal, which found no picks to drop, left the list's anchor on
+    Bravo (#392), so a Shift+click on Foxtrot picked Bravo to Foxtrot, rows the tree did not
+    select for it, Shift+Down picked Bravo to Echo, and a Ctrl+Shift+click on Foxtrot, whose tree
+    added three rows against the list's five, was refused with a second notice. The anchor now
+    moves to the refused row, as a refusal that drops picks moves it, and each ranges from Delta,
+    as the tree does."""
     owner = clicked("Bravo")
     queued_click(owner, row("Bravo"), MOD1)
     owner.run_queue()
     owner.tree.assistive_select("Golf")
     queued_click(owner, row("Delta"), MOD1 | SHIFT)
     owner.run_queue()
-    assert picks(owner) == [] and anchor(owner) == "Bravo" and len(owner.notices) == 1
-    queued_click(owner, row("Foxtrot"), MOD1 | SHIFT)
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+    assert anchor(owner) == cursor(owner) == "Delta"
+    if then == "shift-down":
+        owner.tree_key(DOWN, SHIFT)
+    else:
+        queued_click(owner, row("Foxtrot"), SHIFT | (MOD1 if then == "ctrl-shift-click" else 0))
     owner.run_queue()
-    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 2
+    assert picks(owner) == wanted == owner.tree.shown() and len(owner.notices) == 1
+
+
+def test_a_refused_ctrl_space_with_nothing_picked_keeps_the_anchor() -> None:
+    """Control: Echo clicked and Ctrl+clicked again, so nothing is picked and the anchor is on
+    Echo. A Shift+click on Alfa that the tree selects Alfa to Echo for, announcing its cursor on
+    Alfa, and Ctrl+Space before the click's listener runs, refused over that click's change with
+    the notice. Only a refused range press moves the anchor at a refusal with nothing to drop
+    (#392): moving it at this one too left the click's listener ranging from Alfa, which picked
+    Alfa alone, a range the tree never showed. The anchor stays on Echo, and the click picks
+    Alfa to Echo, as the tree showed it."""
+    owner = clicked("Echo")
+    queued_click(owner, row("Echo"), MOD1)
+    owner.run_queue()
+    assert picks(owner) == [] and anchor(owner) == "Echo"
+    queued_click(owner, row("Alfa"), SHIFT)
+    assert owner.tree.shown() == NAMES[: row("Echo") + 1] and cursor(owner) == "Alfa"
+    owner.tree_key(SPACE, MOD1)
+    assert anchor(owner) == "Echo"
+    owner.run_queue()
+    assert picks(owner) == NAMES[: row("Echo") + 1] == owner.tree.shown()
+    assert len(owner.notices) == 1
 
 
 @pytest.mark.parametrize(
