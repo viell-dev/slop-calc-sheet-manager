@@ -187,7 +187,12 @@ def add_package(installer, profile, package, record, environment=None):
 
 
 def disable_application_updater(profile: Path) -> None:
-    """Set the Windows application preference before any painted office can start."""
+    """Set the Windows application preference before a painted office can start.
+
+    LibreOffice 26.8.3.1 gates both checking for and applying MAR updates on
+    `!rCmdLineArgs.IsHeadless()`. The runner passes `--headless` for headless sessions:
+    https://github.com/LibreOffice/core/blob/libreoffice-26.8.3.1/desktop/source/app/app.cxx#L1442-L1517
+    """
     registry = profile / "user" / "registrymodifications.xcu"
     namespace = "http://openoffice.org/2001/registry"
     if registry.exists():
