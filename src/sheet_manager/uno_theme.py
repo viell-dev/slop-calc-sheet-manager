@@ -27,7 +27,7 @@ import uno
 from com.sun.star.lang import DisposedException, IndexOutOfBoundsException
 
 from sheet_manager.theme import Palette, palette
-from sheet_manager.uno_calc import prop, report
+from sheet_manager.uno_calc import configuration_access, report
 
 DOCUMENT = uno.getConstantByName("com.sun.star.accessibility.AccessibleRole.DOCUMENT_SPREADSHEET")
 LEAVES = {
@@ -66,13 +66,7 @@ class ListTheme:
         self.tree, self.frame = tree, frame
         self._current: Palette | None = None
         self._surface = self._window = None
-        provider = context.ServiceManager.createInstanceWithContext(
-            "com.sun.star.configuration.ConfigurationProvider", context
-        )
-        self.colors = provider.createInstanceWithArguments(
-            "com.sun.star.configuration.ConfigurationAccess",
-            (prop("nodepath", "/org.openoffice.Office.UI/ColorScheme"),),
-        )
+        self.colors = configuration_access(context, "/org.openoffice.Office.UI/ColorScheme")
         self.failed = False
         self.apply()
 

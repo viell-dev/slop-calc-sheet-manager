@@ -69,7 +69,9 @@ def test_minimum_version_agrees_everywhere() -> None:
     version = minimum()
     assert f"LibreOffice **{version} or later**" in text(ROOT / "README.md")
     assert f"**LibreOffice {version} or later.**" in text(DOCS / "guide" / "install.md")
-    assert f"LibreOffice {version} or later" in text(ROOT / "extension" / "description-en.txt")
+    descriptions = sorted((ROOT / "extension").glob("description-*.txt"))
+    for path in descriptions:
+        assert re.findall(r"LibreOffice (\d+\.\d+\.\d+)", text(path)) == [version], path
     pins = lanes()
     assert pins["minimum"]["version"].startswith(version + ".")
     oldest = [int(part) for part in version.split(".")]
@@ -77,7 +79,7 @@ def test_minimum_version_agrees_everywhere() -> None:
     assert refused < oldest, "The refusal lane must test a version below the minimum"
     # Every page that states a lower bound or a refused range must state these versions.
     refused_text = ".".join(str(part) for part in refused)
-    pages = [ROOT / "README.md", ROOT / "extension" / "description-en.txt", *DOCS.rglob("*.md")]
+    pages = [ROOT / "README.md", *descriptions, *DOCS.rglob("*.md")]
     for page in (page for page in pages if "node_modules" not in page.parts):
         content = text(page)
         for stated in re.findall(r"(\d+\.\d+\.\d+) or later", content):
@@ -148,6 +150,26 @@ def test_identifier_and_feed_agree_everywhere() -> None:
     url = feed_url()
     assert url in text(ROOT / "README.md")
     assert url in text(DOCS / "guide" / "install.md")
+
+
+def test_all_packaged_descriptions_and_help_topics_link_the_guide() -> None:
+    extension = ROOT / "extension"
+    guide = "https://viell-dev.github.io/slop-calc-sheet-manager/"
+    for path in extension.glob("description-*.txt"):
+        assert re.findall(r"https://\S+", text(path)) == [guide], path
+    help_root = extension / "help"
+    for language in help_root.iterdir():
+        if language.is_dir():
+            for path in language.rglob("*.xhp"):
+                source = help_root / "en" / path.relative_to(language)
+                english = ElementTree.parse(source)
+                translated = ElementTree.parse(path)
+                assert translated.findtext("meta/topic/filename") == english.findtext(
+                    "meta/topic/filename"
+                ), path
+                assert [link.get("href") for link in translated.findall(".//link")] == [
+                    link.get("href") for link in english.findall(".//link")
+                ], path
 
 
 def ci_job_names(filename: str) -> set[str]:

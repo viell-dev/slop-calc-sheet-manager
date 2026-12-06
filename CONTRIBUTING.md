@@ -176,14 +176,15 @@ Follow [RELEASING.md](RELEASING.md#prepare-and-dry-run) for release readiness an
 Use literal English arguments to `tr()`. Add each new or changed message to every
 `locale/<language>.po` catalogue. An empty `msgstr` deliberately uses English. Keep Python format
 fields intact and use distinct LibreOffice `~` access keys within each dialog. The builder reads
-singular UTF-8 PO entries separated by blank lines, with no contexts or fuzzy flags. Preserve
-each entry's comment identifying where its message appears.
+singular UTF-8 PO entries separated by blank lines, with no contexts or fuzzy flags. Preserve each
+entry's comment identifying where its message appears.
 
-For a new language, add its lower-case language tag to `locale/reviewed.json` with a `null` value.
+For a new language, add its BCP 47 tag to `locale/reviewed.json` with an empty object. Use
+conventional tag casing in the catalogue and metadata paths, such as `sv`, `pt-BR` or `zh-Hant`.
 Translate the metadata labels from `Sidebar.xcu` and `description.xml` in the same catalogue.
 Translate `extension/description-en.txt` as `extension/description-<language>.txt` and copy
-`extension/help/en/` to `extension/help/<language>/` before translating its text and updating
-the XHP language attributes. Keep the Help IDs and filenames, and use LibreOffice's terminology.
+`extension/help/en/` to `extension/help/<language>/` before translating its text and updating the
+XHP language attributes. Keep the Help IDs and filenames, and use LibreOffice's terminology.
 
 Build with `python tools/build.py --translation-preview`, install the preview in a private
 LibreOffice profile, and check its controls and Help with that interface language. Run

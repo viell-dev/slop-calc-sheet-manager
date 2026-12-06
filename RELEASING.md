@@ -193,22 +193,23 @@ its platform inventory is not a requirement to make one person test every host.
 
 ## Reviewed translations
 
-Release tooling calls the default OXT build. A translation ships only if its entry in
-`locale/reviewed.json` matches the fingerprint of the reviewed catalogue, description and bundled
-Help, including their English description and Help sources. A missing or stale approval leaves
-that whole language out of the OXT, so regular releases can continue with English fallback.
+Release tooling uses the default OXT. It includes a message only while the recorded review key
+matches its English source and translation. The sidebar titles and extension display name follow the
+same rule. Each localized Help file and the Extension Manager description have separate keys
+covering the whole English and translated file. Each pending message or file falls back to English
+while approved translations continue to ship. The dry-run plan lists included languages and pending
+counts for each language. Release notes report partial translations.
 
-Use a pull request's `translation-preview` CI artifact for language review. Those OXTs have a
-`-translation-preview` suffix and include languages awaiting review. When translated text changes,
-request review again. After the fluent reviewer confirms the text and any corrections are
-incorporated, record the review link in the follow-up PR and put the fingerprint printed by this
-command in the corresponding language's entry:
+Use the pull request's `translation-preview` CI artifact for language review. Its OXT has a
+`-translation-preview` suffix and includes translations awaiting review. Compare each approved pair
+with the exact text the reviewer saw, or with corrections they supplied and that were applied
+verbatim. Send any agent rewrite back to the reviewer before approving it.
 
-```sh
-python -c 'from pathlib import Path; from tools.catalogues import review_digest; print(review_digest(Path.cwd(), "sv"))'
-```
-
-Record first publication of a reviewed language in the changelog and update the README and guide.
+Run `python tools/catalogues.py sv` to print the keys alongside their source and translated text.
+Record only approved keys in the corresponding language's object in `locale/reviewed.json`. Set each
+key's value to the GitHub comment URL giving the approval. Remove obsolete keys when updating the
+registry. Record first publication of an approved language in the changelog and update the README
+and guide.
 
 ## Prepare and dry-run
 

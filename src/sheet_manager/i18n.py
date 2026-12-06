@@ -5,6 +5,7 @@ and sessions without a packaged catalogue use English. No process environment va
 system gettext directories participate in the lookup.
 """
 
+from functools import cache
 from gettext import GNUTranslations, NullTranslations
 from pathlib import Path
 
@@ -13,8 +14,13 @@ _translation = NullTranslations()
 
 
 def translations(locale: str, directory: Path = LOCALE_DIR) -> NullTranslations:
+    return _translations(locale.lower().replace("_", "-"), directory)
+
+
+@cache
+def _translations(locale: str, directory: Path) -> NullTranslations:
     """Load catalogues from most specific to least specific, then fall back to source text."""
-    parts = locale.lower().replace("_", "-").split("-")
+    parts = locale.split("-")
     if not all(part.isascii() and part.isalnum() for part in parts) or parts[0] == "en":
         return NullTranslations()
 

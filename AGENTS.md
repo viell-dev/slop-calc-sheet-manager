@@ -194,7 +194,8 @@ the pull request.
   - the README;
   - the user guide in `docs/`;
   - the [bundled quick help](extension/help/en/dev.viell.sheetmanager/index.xhp) and the
-    [Extension Manager description](extension/description-en.txt);
+    [Extension Manager description](extension/description-en.txt), including translations under
+    `extension/help/*/` and `extension/description-*.txt`;
   - SECURITY.md;
   - CHANGELOG.md;
   - the release notes;

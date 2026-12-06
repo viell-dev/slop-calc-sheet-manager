@@ -66,7 +66,7 @@ from sheet_manager.reorder import (
     plan_order,
 )
 from sheet_manager.structure import OwnMove
-from sheet_manager.uno_calc import MainThread, report, selected_tabs_method
+from sheet_manager.uno_calc import MainThread, configuration_access, report, selected_tabs_method
 from sheet_manager.uno_structure import StructureMonitor, monitor_for
 
 
@@ -169,14 +169,7 @@ def undo_steps(context: Any) -> int:
 
 
 def _undo_steps(context: Any) -> int:
-    provider = context.ServiceManager.createInstanceWithContext(
-        "com.sun.star.configuration.ConfigurationProvider", context
-    )
-    argument = PropertyValue()
-    argument.Name, argument.Value = "nodepath", "/org.openoffice.Office.Common/Undo"
-    access = provider.createInstanceWithArguments(
-        "com.sun.star.configuration.ConfigurationAccess", (argument,)
-    )
+    access = configuration_access(context, "/org.openoffice.Office.Common/Undo")
     try:
         return int(access.getPropertyValue("Steps"))
     finally:

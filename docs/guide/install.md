@@ -12,9 +12,7 @@ See [Compatibility and known issues](./known-issues.md) for the environments tha
 
 ## Languages
 
-The published extension and this guide use English. A translation preview uses LibreOffice's
-**User interface** language (under **Tools ▸ Options ▸ Languages and Locales ▸ General**) after
-restart. An unsupported language or missing translation shows English. Swedish is awaiting review
+The interface is in English. Swedish is under review
 ([#170](https://github.com/viell-dev/slop-calc-sheet-manager/issues/170)).
 
 ## Install

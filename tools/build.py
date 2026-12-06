@@ -2,15 +2,17 @@
 
 import argparse
 import hashlib
+import re
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 try:
-    from .catalogues import compile_mo, included_locales, localized_files, read_po
+    from .catalogues import Language, compile_mo, reviewed_languages
     from .release_data import version_parts
 except ImportError:  # Direct invocation: python tools/build.py.
-    from catalogues import compile_mo, included_locales, localized_files, read_po
+    from catalogues import Language, compile_mo, reviewed_languages
     from release_data import version_parts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,40 +71,42 @@ def version(root: Path = ROOT) -> str:
     return node.attrib["value"]
 
 
-def localized_metadata(members: dict[str, bytes], catalogues: dict[str, dict[str, str]]) -> None:
-    description = ET.fromstring(members["description.xml"])
-    display = description.find(f"{DESCRIPTION_NS}display-name")
-    descriptions = description.find(f"{DESCRIPTION_NS}extension-description")
-    if display is None or descriptions is None or not len(display) or not display[0].text:
-        raise ValueError("Missing English extension metadata")
-    name = display[0].text
-    sidebar = ET.fromstring(members["Sidebar.xcu"])
-    for locale, messages in catalogues.items():
-        title = messages.get(name) or name
-        ET.SubElement(display, f"{DESCRIPTION_NS}name", {"lang": locale}).text = title
-        ET.SubElement(
-            descriptions,
-            f"{DESCRIPTION_NS}src",
-            {"lang": locale, XLINK_HREF: localized_files(locale)[0]},
+def localized_metadata(members: dict[str, bytes], languages: dict[str, Language]) -> None:
+    """Insert siblings beside the English values without reserializing either XML document."""
+
+    def insert(filename: str, pattern: str, template: str) -> None:
+        def entries(match: re.Match[str]) -> str:
+            original = match.group()
+            english = ET.fromstring(original).text
+            if not english:
+                raise ValueError(f"Missing English source label in {filename}")
+            return original + "".join(
+                template.format(locale=locale, label=escape(lang.messages[english]))
+                for locale, lang in languages.items()
+                if english in lang.messages
+            )
+
+        text = members[filename].decode()
+        members[filename] = re.sub(pattern, entries, text).encode()
+
+    insert(
+        "description.xml", r'<name lang="en">[^<]+</name>', '<name lang="{locale}">{label}</name>'
+    )
+    # xml:lang is predefined and needs no declaration on a standalone value.
+    insert(
+        "Sidebar.xcu",
+        r'<value xml:lang="en-US">[^<]+</value>',
+        '<value xml:lang="{locale}">{label}</value>',
+    )
+    descriptions = "".join(
+        f'<src lang="{locale}" xlink:href="description-{locale}.txt"/>'
+        for locale, lang in languages.items()
+        if f"description-{locale}.txt" in lang.files
+    )
+    if descriptions:
+        members["description.xml"] = members["description.xml"].replace(
+            b"</extension-description>", descriptions.encode() + b"</extension-description>"
         )
-        for prop in sidebar.iter("prop"):
-            english = prop.find(f"value[@{XML_LANG}='en-US']")
-            if english is not None and english.text:
-                ET.SubElement(prop, "value", {XML_LANG: locale}).text = (
-                    messages.get(english.text) or english.text
-                )
-    for prefix, namespace in (
-        ("", DESCRIPTION_NS),
-        ("xlink", XLINK_NS),
-        ("lo", "{http://libreoffice.org/extensions/description/2011}"),
-        ("oor", OOR_NS),
-    ):
-        ET.register_namespace(prefix, namespace[1:-1])
-    # The XCU uses xs:string QName values. ElementTree cannot infer their prefix declaration.
-    sidebar.set("xmlns:xs", "http://www.w3.org/2001/XMLSchema")
-    for filename, tree in (("description.xml", description), ("Sidebar.xcu", sidebar)):
-        ET.indent(tree, space="  ")
-        members[filename] = ET.tostring(tree, encoding="utf-8", xml_declaration=True) + b"\n"
 
 
 def build(output: Path, root: Path = ROOT, *, translation_preview: bool = False) -> Path:
@@ -110,15 +114,15 @@ def build(output: Path, root: Path = ROOT, *, translation_preview: bool = False)
         name: (root / "extension" / name).read_text(encoding="utf-8").encode()
         for name in EXTENSION_FILES
     }
-    catalogues: dict[str, dict[str, str]] = {}
-    for locale in included_locales(root, preview=translation_preview):
-        messages = read_po(root / f"locale/{locale}.po")
-        catalogues[locale] = messages
-        members[f"pythonpath/sheet_manager/locale/{locale}.mo"] = compile_mo(messages)
-        for name in localized_files(locale):
-            members[name] = (root / "extension" / name).read_text(encoding="utf-8").encode()
-    if catalogues:
-        localized_metadata(members, catalogues)
+    languages = reviewed_languages(root, preview=translation_preview)
+    for locale, lang in languages.items():
+        if lang.messages:
+            members[f"pythonpath/sheet_manager/locale/{locale.lower()}.mo"] = compile_mo(
+                lang.messages
+            )
+        members.update(lang.files)
+    if any(lang.included for lang in languages.values()):
+        localized_metadata(members, languages)
     for name in PACKAGE_FILES:
         members[f"pythonpath/sheet_manager/{name}"] = (
             (root / "src/sheet_manager" / name).read_text(encoding="utf-8").encode("utf-8")

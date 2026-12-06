@@ -118,14 +118,15 @@ documented in [RELEASING.md](https://github.com/viell-dev/slop-calc-sheet-manage
 
 ## Interface language
 
-`tests/unit/test_i18n.py` checks catalogue coverage for literal UI messages and metadata labels,
-format fields and rename-dialog mnemonics. It loads the packaged MO through gettext and checks
-regional, language and English fallback. It also checks that a preview is reproducible and that the
-default build excludes the locale's entire payload until approval matches the text.
+`tests/unit/test_i18n.py` checks literal catalogue coverage, format fields, rename-dialog mnemonics,
+and regional, language and English fallback. It also checks reproducible preview packaging and
+per-message and per-file release approval, including English fallback after edits.
+`tests/unit/test_github_release.py` checks included languages and pending counts in the dry-run plan
+and the accompanying release notes.
 
-The unit checks cover package contents and do not measure clipping, translation quality, or native
-Help lookup in Swedish. Check the installed preview in a painted LibreOffice session with the
-language pack. Track the Swedish verification and fluent review in
+The headless `test_localization` suite checks the effective LibreOffice language and opens the
+installed panel without a locale-selection error. A painted session with the language pack checks
+layout, access keys and native Help. Track Swedish evidence and fluent review in
 [#170](https://github.com/viell-dev/slop-calc-sheet-manager/issues/170).
 
 ## Sheet identity and synchronization

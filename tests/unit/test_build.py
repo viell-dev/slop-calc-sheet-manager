@@ -1,6 +1,7 @@
 """Validate the actual package, including its deployment and localization contracts."""
 
 import hashlib
+import json
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -8,9 +9,12 @@ import zipfile
 from pathlib import Path
 
 from tools.build import DESCRIPTION_NS, ROOT, build, version
-from tools.catalogues import included_locales, localized_files
 
 OOR = "{http://openoffice.org/2001/registry}"
+
+
+def test_swedish_has_no_recorded_approvals() -> None:
+    assert json.loads((ROOT / "locale/reviewed.json").read_text(encoding="utf-8")) == {"sv": {}}
 
 
 def test_two_builds_are_identical_and_allowlisted(tmp_path: Path) -> None:
@@ -34,14 +38,6 @@ def test_two_builds_are_identical_and_allowlisted(tmp_path: Path) -> None:
             "icons/deck.svg",
             "help/en/dev.viell.sheetmanager/index.xhp",
             "LICENSE.txt",
-            *(
-                name
-                for locale in included_locales(ROOT, preview=False)
-                for name in (
-                    *localized_files(locale),
-                    f"pythonpath/sheet_manager/locale/{locale}.mo",
-                )
-            ),
             *(
                 f"pythonpath/sheet_manager/{name}.py"
                 for name in (

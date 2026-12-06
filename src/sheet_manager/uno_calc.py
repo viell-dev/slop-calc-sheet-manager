@@ -53,6 +53,16 @@ def prop(name, value):
     return item
 
 
+def configuration_access(context: Any, path: str) -> Any:
+    """Open a read-only configuration node. Its caller owns disposal."""
+    provider = context.ServiceManager.createInstanceWithContext(
+        "com.sun.star.configuration.ConfigurationProvider", context
+    )
+    return provider.createInstanceWithArguments(
+        "com.sun.star.configuration.ConfigurationAccess", (prop("nodepath", path),)
+    )
+
+
 def enable_button(button: Any, enabled: bool) -> None:
     """Apply the real state first, then choose the Linux disabled paint route."""
     button.getModel().Enabled = enabled

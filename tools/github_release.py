@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from tools.build import build  # noqa: E402
+from tools.catalogues import Language, reviewed_languages  # noqa: E402
 from tools.ci_policy import ROUTINE, SWEEP, Policy, require_completed_jobs  # noqa: E402
 from tools.release_data import (  # noqa: E402
     REPOSITORY,
@@ -280,7 +281,7 @@ def require_ci(
 
 def prepare(
     version: str, stage: str, target: str, output: Path
-) -> tuple[dict[str, object], list[PublishedBuild]]:
+) -> tuple[dict[str, object], list[PublishedBuild], dict[str, Language]]:
     title = release_title(version, stage, target)
     actual, minimum = package_metadata((ROOT / "extension/description.xml").read_bytes())
     if actual != version:
@@ -293,7 +294,15 @@ def prepare(
     builds = published_builds(releases)
     validate_history(builds, previous_builds())
     check_new_version(version, builds, [item["name"] for item in tags])
-    package = build(output)
+    languages = reviewed_languages(ROOT)
+    for locale, lang in languages.items():
+        if lang.included and (lang.pending_messages or lang.pending_surfaces):
+            notes += (
+                f"\n\n- **{locale}** is partially translated. English is used for "
+                f"{lang.pending_messages} messages and {lang.pending_surfaces} Help or description "
+                "files awaiting translation or review.\n"
+            )
+    package = build(output, ROOT)
     with zipfile.ZipFile(package) as archive:
         if package_metadata(archive.read("description.xml")) != (version, minimum):
             raise ValueError("Built metadata disagrees with release request")
@@ -305,7 +314,7 @@ def prepare(
         "draft": True,
         "prerelease": is_prerelease(stage),
     }
-    return plan, builds
+    return plan, builds, languages
 
 
 def main() -> None:
@@ -366,7 +375,7 @@ def main() -> None:
                 "skipped for this PR. Current published feeds validated without deployment."
             )
             return
-    plan, builds = prepare(args.version, args.stage, args.target, args.output)
+    plan, builds, languages = prepare(args.version, args.stage, args.target, args.output)
     preview = os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
     ci_url = require_ci(commit, publishing=args.publish, preview=preview)
     plan["target_commitish"] = commit
@@ -377,6 +386,16 @@ def main() -> None:
                 "target": args.target,
                 "release": plan,
                 "ci": ci_url,
+                "localization": {
+                    "included_languages": [
+                        "en",
+                        *(tag for tag, lang in languages.items() if lang.included),
+                    ],
+                    "pending_review": {
+                        tag: {"messages": lang.pending_messages, "surfaces": lang.pending_surfaces}
+                        for tag, lang in languages.items()
+                    },
+                },
                 "verification": "PR preview" if preview else "full release sweep",
             },
             indent=2,

@@ -21,21 +21,23 @@ every Shift, Ctrl, or Alt change (#18, #31) unless it sat inside a plain window.
 page-less tab control out of the window tree; keep the integration accessibility walk, the
 margin-press checks and the painted modifier-key test; and keep the panel filling its container on
 resize.
+
+Before creating translated controls, the factory reads LibreOffice's effective UI language
+from Setup/L10N. Configuration or catalogue failures are logged and leave the panel in English.
 """
 
 from contextlib import suppress
-from typing import cast
+from typing import Any, cast
 
 import uno
 import unohelper
 from com.sun.star.awt import Rectangle, WindowDescriptor, XWindowListener
-from com.sun.star.beans import PropertyValue
 from com.sun.star.container import NoSuchElementException
 from com.sun.star.lang import EventObject, XComponent, XServiceInfo
 from com.sun.star.ui import LayoutSize, XSidebarPanel, XToolPanel, XUIElement, XUIElementFactory
 
 from sheet_manager.i18n import tr, use_locale
-from sheet_manager.uno_calc import report
+from sheet_manager.uno_calc import configuration_access, report
 from sheet_manager.uno_list import SheetList
 from sheet_manager.uno_status import text_control
 
@@ -44,6 +46,18 @@ RESOURCE_URL = "private:resource/toolpanel/SheetManager/Panel"
 TOOLPANEL = cast(int, uno.getConstantByName("com.sun.star.ui.UIElementType.TOOLPANEL"))
 SHOW = cast(int, uno.getConstantByName("com.sun.star.awt.WindowAttribute.SHOW"))
 POSSIZE = cast(int, uno.getConstantByName("com.sun.star.awt.PosSize.POSSIZE"))
+
+
+def interface_language(context: Any) -> str:
+    """Return the effective interface language LibreOffice resolves at startup."""
+    access = configuration_access(context, "/org.openoffice.Setup/L10N")
+    try:
+        locale = access.getPropertyValue("ooLocale")
+        if not isinstance(locale, str) or not locale.strip():
+            raise ValueError("LibreOffice did not report an interface language")
+        return locale
+    finally:
+        access.dispose()
 
 
 def _create_window(toolkit, service, parent, bounds):
@@ -210,21 +224,8 @@ class PanelFactory(unohelper.Base, XUIElementFactory, XServiceInfo):
     def createUIElement(self, resource_url, arguments):
         if resource_url != RESOURCE_URL:
             raise NoSuchElementException(resource_url, self)
-        # LibreOffice resolves this at startup from the requested and installed UI languages.
         try:
-            provider = self._context.ServiceManager.createInstanceWithContext(
-                "com.sun.star.configuration.ConfigurationProvider", self._context
-            )
-            argument = PropertyValue()
-            argument.Name, argument.Value = "nodepath", "/org.openoffice.Setup/L10N"
-            access = provider.createInstanceWithArguments(
-                "com.sun.star.configuration.ConfigurationAccess", (argument,)
-            )
-            try:
-                locale = str(access.getPropertyValue("ooLocale"))
-            finally:
-                access.dispose()
-            use_locale(locale)
+            use_locale(interface_language(self._context))
         except Exception:
             use_locale("")
             report("selecting the Sheet Manager interface language")

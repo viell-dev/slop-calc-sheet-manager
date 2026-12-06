@@ -1,12 +1,14 @@
 """Check the English fallback, catalogue coverage and reviewed-package boundary."""
 
 import ast
+import io
 import json
 import re
 import shutil
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
+from gettext import GNUTranslations
 from pathlib import Path
 from string import Formatter
 
@@ -14,7 +16,7 @@ import pytest
 
 from sheet_manager import i18n
 from tools.build import DESCRIPTION_NS, OOR_NS, ROOT, XLINK_HREF, XML_LANG, build
-from tools.catalogues import HELP_TOPIC, compile_mo, read_po, review_digest
+from tools.catalogues import HELP_TOPIC, compile_mo, read_po, review_key, reviewed_languages
 
 
 def messages_in_source() -> set[str]:
@@ -56,24 +58,13 @@ def test_registered_catalogues_cover_literal_messages_and_keep_format_fields() -
 
 
 def test_rename_dialog_mnemonics_are_distinct() -> None:
-    labels = (
-        "~Find:",
-        "Re~place with:",
-        "Replace ~All",
-        "~Sheets:",
-        "~New name:",
-        "R~eset All",
-        "~Rename",
-        "Cancel",
-    )
     for path in (ROOT / "locale").glob("*.po"):
         catalogue = read_po(path)
         keys: list[str] = []
-        for label in labels:
-            markers = re.findall(r"~([^~])", catalogue[label] or label)
-            assert len(markers) <= 1
-            if "~" in label:
-                assert markers, (path, label)
+        for source, translation in catalogue.items():
+            source_markers = re.findall(r"~([^~])", source)
+            markers = re.findall(r"~([^~])", translation or source)
+            assert len(markers) == len(source_markers), (path, source)
             keys.extend(key.casefold() for key in markers)
         assert len(keys) == len(set(keys)), (path, keys)
 
@@ -91,7 +82,9 @@ def test_gettext_prefers_region_then_language_then_english(
     assert i18n.tr("Sheets") == "Blad"
     assert i18n.tr("Top") == "Top"
     assert i18n.tr("Missing message") == "Missing message"
-    assert i18n.translations("sv-SE", tmp_path).gettext("Sheets") == "Blad"
+    swedish = i18n.translations("sv-SE", tmp_path)
+    assert swedish.gettext("Sheets") == "Blad"
+    assert i18n.translations("SV_se", tmp_path) is swedish
     for locale in ("", "en-US", "de-DE", "../sv"):
         assert i18n.translations(locale, tmp_path).gettext("Sheets") == "Sheets"
 
@@ -139,6 +132,9 @@ def test_preview_is_reproducible_and_localizes_all_packaged_surfaces(tmp_path: P
             assert translated.gettext(english) == (swedish or english)
 
 
+COMMENT = "https://github.com/example/project/issues/1#issuecomment-2"
+
+
 def test_release_only_packages_reviewed_text(tmp_path: Path) -> None:
     root = tmp_path / "input"
     root.mkdir()
@@ -146,23 +142,76 @@ def test_release_only_packages_reviewed_text(tmp_path: Path) -> None:
         shutil.copytree(ROOT / directory, root / directory)
     shutil.copyfile(ROOT / "LICENSE", root / "LICENSE")
     approvals = root / "locale/reviewed.json"
-    approvals.write_text('{"sv": null}\n', encoding="utf-8")
-    unreviewed = build(tmp_path / "unreviewed", root)
-    approvals.write_text(json.dumps({"sv": review_digest(root, "sv")}), encoding="utf-8")
-    reviewed = build(tmp_path / "reviewed", root)
-    with zipfile.ZipFile(reviewed) as archive:
-        assert "pythonpath/sheet_manager/locale/sv.mo" in archive.namelist()
-        assert "description-sv.txt" in archive.namelist()
-        assert f"help/sv/{HELP_TOPIC}" in archive.namelist()
-    for file in ("locale/sv.po", "extension/description-sv.txt", f"extension/help/sv/{HELP_TOPIC}"):
-        source = root / file
-        original = source.read_bytes()
-        source.write_bytes(original + b"\n")
-        assert build(tmp_path / "stale", root).read_bytes() == unreviewed.read_bytes()
-        source.write_bytes(original)
-    with zipfile.ZipFile(unreviewed) as archive:
-        assert all(
-            "/sv" not in name and "description-sv" not in name for name in archive.namelist()
+    catalogue_path = root / "locale/sv.po"
+    catalogue = read_po(catalogue_path)
+    stable = "Sheet Manager"
+    changed_source = "Sheets"
+    changed_translation = "Cancel"
+    removed = "Top"
+    keys = {
+        review_key("message", "", english, catalogue[english]): COMMENT
+        for english in (stable, changed_source, changed_translation, removed)
+    }
+    surfaces = {
+        "description-en.txt": "description-sv.txt",
+        f"help/en/{HELP_TOPIC}": f"help/sv/{HELP_TOPIC}",
+    }
+    for source, target in surfaces.items():
+        english = (root / "extension" / source).read_text(encoding="utf-8")
+        translated = (root / "extension" / target).read_text(encoding="utf-8")
+        keys[review_key("surface", source, english, translated)] = COMMENT
+    approvals.write_text(json.dumps({"sv": keys}), encoding="utf-8")
+    released = build(tmp_path / "reviewed", root)
+    with zipfile.ZipFile(released) as archive:
+        assert set(surfaces.values()) <= set(archive.namelist())
+        assert b'<name lang="sv">Bladhanteraren</name>' in archive.read("description.xml")
+        assert b'<value xml:lang="sv">Bladhanteraren</value>' in archive.read("Sidebar.xcu")
+        assert b'<src lang="sv"' in archive.read("description.xml")
+
+    # Retain old approvals while editing the messages and English backing surfaces.
+    header, blocks = catalogue_path.read_text(encoding="utf-8").split("\n\n", 1)
+    retained = [
+        block
+        for block in blocks.strip().split("\n\n")
+        if f'msgid "{removed}"' not in block.splitlines()
+    ]
+    catalogue_path.write_text(
+        header
+        + "\n\n"
+        + "\n\n".join(retained)
+        .replace('msgid "Sheets"\nmsgstr "Blad"', 'msgid "Workbook sheets"\nmsgstr "Blad"')
+        .replace('msgstr "Avbryt"', 'msgstr "Avsluta"')
+        + '\n\nmsgid "New message"\nmsgstr ""\n',
+        encoding="utf-8",
+    )
+    for source in surfaces:
+        path = root / "extension" / source
+        path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    partial = build(tmp_path / "partial", root)
+    with zipfile.ZipFile(partial) as archive:
+        assert set(surfaces.values()).isdisjoint(archive.namelist())
+        assert b'<name lang="sv">Bladhanteraren</name>' in archive.read("description.xml")
+        assert b'<src lang="sv"' not in archive.read("description.xml")
+        assert b'<value xml:lang="sv">Bladhanteraren</value>' in archive.read("Sidebar.xcu")
+        translations = GNUTranslations(
+            io.BytesIO(archive.read("pythonpath/sheet_manager/locale/sv.mo"))
         )
-        assert b'lang="sv"' not in archive.read("Sidebar.xcu")
-        assert b'lang="sv"' not in archive.read("description.xml")
+        assert translations.gettext(stable) == "Bladhanteraren"
+        for text in (
+            removed,
+            changed_source,
+            "Workbook sheets",
+            changed_translation,
+            "New message",
+        ):
+            assert translations.gettext(text) == text
+    language = reviewed_languages(root)["sv"]
+    assert language.pending_surfaces == 2
+    assert language.pending_messages == len(catalogue) - 2
+
+
+def test_incomplete_po_entry_names_its_file(tmp_path: Path) -> None:
+    path = tmp_path / "incomplete.po"
+    path.write_text('msgid "No translation field"\n', encoding="utf-8")
+    with pytest.raises(ValueError, match=r"incomplete\.po: each entry needs msgid and msgstr"):
+        read_po(path)

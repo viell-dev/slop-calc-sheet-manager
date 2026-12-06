@@ -28,9 +28,8 @@ its own update mechanism. See [Install, update, and remove][install] for update 
 
 ## Languages
 
-The published extension and its online guide are in English. Translation previews follow
-LibreOffice's interface language, with English as the fallback. Swedish is awaiting language
-review ([#170](https://github.com/viell-dev/slop-calc-sheet-manager/issues/170)).
+The interface is in English. Swedish is under review
+([#170](https://github.com/viell-dev/slop-calc-sheet-manager/issues/170)).
 
 ## Try it
 

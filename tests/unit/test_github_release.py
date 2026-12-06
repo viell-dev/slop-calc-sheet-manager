@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -18,6 +19,7 @@ import yaml
 from tools import github_release as cli
 from tools import labels
 from tools.build import ROOT, build, version
+from tools.catalogues import read_po, review_key
 from tools.ci_policy import ROUTINE, SWEEP
 from tools.release_data import STAGES, PublishedBuild, release_title, version_parts
 
@@ -157,14 +159,31 @@ def test_ci_gate_waits_for_a_full_native_job_and_startup_time(
     assert elapsed == 65 * 60
 
 
-@pytest.mark.parametrize(("stage", "target_kind"), STAGE_REQUESTS)
+@pytest.mark.parametrize(
+    ("stage", "target_kind", "partial"),
+    [(*request, False) for request in STAGE_REQUESTS] + [("stable", "", True)],
+)
 def test_dry_run_builds_assets_and_prospective_feeds_without_api_writes(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     stage: str,
     target_kind: str,
+    partial: bool,
 ) -> None:
-    target = target_for(target_kind)
+    target = target_for(target_kind) if not partial else ""
+    if partial:
+        root = tmp_path / "input"
+        root.mkdir()
+        for directory in ("extension", "locale", "src"):
+            shutil.copytree(ROOT / directory, root / directory)
+        for file in ("CHANGELOG.md", "LICENSE"):
+            shutil.copyfile(ROOT / file, root / file)
+        key = review_key("message", "", "Sheet Manager", "Bladhanteraren")
+        (root / "locale/reviewed.json").write_text(
+            json.dumps({"sv": {key: "https://github.com/example/project/issues/1#issuecomment-2"}}),
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(cli, "ROOT", root)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -189,6 +208,12 @@ def test_dry_run_builds_assets_and_prospective_feeds_without_api_writes(
     plan = json.loads((tmp_path / "release-plan.json").read_text(encoding="utf-8"))
     assert plan["release"]["target_commitish"] == "a" * 40
     assert plan["verification"] == "PR preview"
+    swedish_messages = len(read_po(ROOT / "locale/sv.po")) - 1
+    assert plan["localization"] == {
+        "included_languages": ["en", "sv"] if partial else ["en"],
+        "pending_review": {"sv": {"messages": swedish_messages - int(partial), "surfaces": 2}},
+    }
+    assert ("**sv** is partially translated" in plan["release"]["body"]) is partial
     assert plan["release"]["draft"] is True
     assert plan["stage"] == stage and plan["target"] == target
     assert plan["release"]["name"] == release_title(version(), stage, target)
