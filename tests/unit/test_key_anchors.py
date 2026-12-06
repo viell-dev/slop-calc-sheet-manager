@@ -23,7 +23,11 @@ A sheet that another window moved into a range since the list's write can lie in
 from its anchor and not in the tree's from its cursor, or the reverse. A Ctrl+Shift+click's
 listener compared the tree's changes with the rows the list's range adds, and refused the press
 when they differed; it now compares them with the rows the tree's range adds, and its write shows
-the list's range. A refresh run inside a range press's listener, after the last sheet's deletion,
+the list's range. It does so only while the picks are the record that the list's last write showed
+with the tree's cursor: after a press the engine skipped, a key, an intake, or a listener that
+changed the picks since that write, the tree may have ranged against other picks or from another
+anchor than the list's, and the count compares with the rows the list adds, as before. A refresh
+run inside a range press's listener, after the last sheet's deletion,
 left the listener ranging from a row that no longer exists, which raised `IndexError`.
 
 The real list runs over the simulated peer of `list_peer`, whose native range presses select from
@@ -55,6 +59,7 @@ from tests.unit.list_peer import (
     cursor,
     key,
     move_to_top,
+    native_press,
     paint,
     picks,
     press,
@@ -912,6 +917,135 @@ def test_a_ctrl_shift_click_behind_a_click_on_a_pick_whose_write_waits_is_refuse
         ctrl_shift_click(owner, "Echo")
     owner.run_queue()
     assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+
+
+# Input since the write that leaves the picks, or the list's anchor, other than the tree showed when
+# it ranged (#352).
+
+
+def test_a_ctrl_shift_double_clicks_skipped_press_keeps_the_record() -> None:
+    """Delta clicked. A Ctrl+Shift double click's second press on Delta, which the engine skips,
+    and a Shift+click on Golf, both with their listeners queued; then Space, which the list handles
+    first: with the Shift+click's changes untaken, it drops the picks, with the notice. The skipped
+    press's listener read the tree's range from Delta as other rows than the list's, though the tree
+    made none, and marked the record unknown: the Shift+click's write found no record, and its
+    range went too, with a second notice. A press the engine skipped ranged nowhere in the tree, so
+    the count compares as on `main`, and the Shift+click picks Golf."""
+    owner = clicked("Delta")
+    queued_click(owner, row("Delta"), MOD1 | SHIFT, clicks=2)
+    queued_click(owner, row("Golf"), SHIFT)
+    owner.tree_key(SPACE, 0)
+    owner.run_queue()
+    assert picks(owner) == ["Golf"] == owner.tree.shown() and len(owner.notices) == 1
+
+
+def test_a_skipped_ctrl_shift_press_after_a_moved_sheet_keeps_the_record() -> None:
+    """Echo moved into Alfa to Charlie, and a Ctrl+Shift double click's second press on Foxtrot
+    alone, which the engine skips: the tree adds nothing, and the list its range, which its write
+    shows. The listener compared the tree's range from Charlie with the list's, found other rows,
+    and marked the record unknown, though the tree made no range. It is read as on `main`."""
+    owner = moved_into_the_range("Alfa", "Charlie", "Echo", 1)
+    queued_click(owner, row("Foxtrot"), MOD1 | SHIFT, clicks=2)
+    assert owner.tree.shown() == ["Alfa", "Bravo", "Charlie"]
+    run_listeners(owner)
+    assert owner._shown == ("Alfa", "Bravo", "Charlie")
+    owner.run_queue()
+    wanted = ["Alfa", "Echo", "Bravo", "Charlie", "Delta", "Foxtrot"]
+    assert picks(owner) == wanted == owner.tree.shown() and owner.notices == []
+
+
+def test_a_ctrl_shift_click_after_a_shift_click_that_narrowed_the_picks_acts_as_before() -> None:
+    """Alfa to Foxtrot picked. Before the next write, a Ctrl+Shift+click on Echo, which adds
+    nothing, a Shift+click on Alfa, which narrows the picks to Alfa while the tree keeps its range
+    from Foxtrot, where the first press made its anchor, and a Ctrl+Shift+click on Charlie, whose
+    range in the tree ends there instead and deselects Alfa and Bravo. The last listener read the
+    tree's range from Foxtrot against the narrowed picks, four rows, not the two changes, and
+    refused the press. The Shift+click's listener changed the picks without a write, so the count
+    compares with the rows the list adds, as on `main`: Bravo and Charlie are added."""
+    owner = clicked("Alfa")
+    queued_click(owner, row("Foxtrot"), SHIFT)
+    owner.run_queue()
+    for name, modifiers in (("Echo", MOD1 | SHIFT), ("Alfa", SHIFT), ("Charlie", MOD1 | SHIFT)):
+        press(owner, row(name), modifiers=modifiers)
+        release(owner, row(name))
+    owner.run_queue()
+    assert picks(owner) == ["Alfa", "Bravo", "Charlie"] == owner.tree.shown()
+    assert owner.notices == []
+
+
+def test_a_ctrl_shift_click_whose_listener_finds_the_record_unknown_acts_as_before() -> None:
+    """Foxtrot to Hotel picked; a Ctrl+Shift+click on Foxtrot, whose write is queued, then a
+    Shift+click on Foxtrot and a Ctrl+Shift+click on Golf, queued behind it. The Shift+click's
+    listener leaves the record unknown, and the last listener read the tree's range from Hotel
+    against the picks, two rows, not the one change counted, and refused the press. With the record
+    unknown, the count compares with the rows the list adds, as on `main`."""
+    owner = clicked("Foxtrot")
+    queued_click(owner, row("Hotel"), SHIFT)
+    owner.run_queue()
+    press(owner, row("Foxtrot"), modifiers=MOD1 | SHIFT)
+    release(owner, row("Foxtrot"))
+    queued_click(owner, row("Foxtrot"), SHIFT)
+    queued_click(owner, row("Golf"), MOD1 | SHIFT)
+    owner.run_queue()
+    assert picks(owner) == ["Foxtrot", "Golf"] == owner.tree.shown() and owner.notices == []
+
+
+def test_a_ctrl_shift_click_after_keys_that_moved_the_anchor_is_refused() -> None:
+    """Bravo clicked; Ctrl+Shift+Home picks Alfa too, and Ctrl+Space toggles it off and moves the
+    list's anchor there, while the tree's cursor stays on Bravo until the keys' write. A
+    Ctrl+Shift+click on Hotel before that write: the tree ranges from Bravo and adds six rows, the
+    list from Alfa and adds seven. The listener read the tree's range, as many rows as it changed,
+    and added the list's, Alfa included, which the user had just toggled off. A key since the write
+    can move the list's anchor without the tree's cursor, so the count compares with the rows the
+    list adds, as on `main`: refused, with the notice."""
+    owner = clicked("Bravo")
+    owner.tree_key(HOME, MOD1 | SHIFT)
+    owner.tree_key(SPACE, MOD1)
+    press(owner, row("Hotel"), modifiers=MOD1 | SHIFT)
+    release(owner, row("Hotel"))
+    owner.run_queue()
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+
+
+def test_a_ctrl_shift_click_behind_a_drags_intake_is_refused() -> None:
+    """Charlie clicked. A Ctrl+Shift+click on Alfa, a press on Echo whose drag starts before their
+    listeners run, carrying Echo, which its intake takes for the record, and a Shift+click on
+    Foxtrot. The Ctrl+Shift+click's listener read the tree's range from Charlie against Echo, three
+    rows, as many as the Shift+click's changes, and added the list's range from Echo, which the
+    tree never showed. An intake's record is the tree's own selection, not one a write showed with
+    the cursor, so the count compares with the rows the list adds, as on `main`: refused, with the
+    notice, and the Shift+click's range after it too."""
+    owner = clicked("Charlie")
+    dragged = bind_drag(owner)
+    queued_click(owner, row("Alfa"), MOD1 | SHIFT)
+    native_press(owner, row("Echo"))
+    owner.start_drag(object())
+    assert dragged == [["Echo"]]
+    owner.post(owner.end_drag, "ending a drag")
+    queued_click(owner, row("Foxtrot"), SHIFT)
+    owner.run_queue()
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 2
+
+
+@pytest.mark.parametrize(
+    "second,wanted,notices",
+    [("Echo", ["Alfa", "Bravo", "Charlie", "Delta", "Echo"], 0), ("Bravo", [], 1)],
+    ids=["extends", "shrinks"],
+)
+def test_a_second_range_click_before_the_firsts_write_acts_as_before(
+    second: str, wanted: list[str], notices: int
+) -> None:
+    """Alfa clicked, then a Ctrl+Shift+click on Charlie, whose listener runs and whose write is
+    queued, and a second one, queued behind it, on `second`. The tree ranges from the anchor the
+    first made: extending its range to Echo adds Delta and Echo, as the list does, without a
+    notice; shrinking it to Bravo deselects Charlie, which the list does not, so the press is
+    refused, with the notice. Both as on `main`."""
+    owner = clicked("Alfa")
+    press(owner, row("Charlie"), modifiers=MOD1 | SHIFT)
+    release(owner, row("Charlie"))
+    queued_click(owner, row(second), MOD1 | SHIFT)
+    owner.run_queue()
+    assert picks(owner) == wanted == owner.tree.shown() and len(owner.notices) == notices
 
 
 @pytest.mark.parametrize("modifiers", [SHIFT, MOD1 | SHIFT], ids=["shift", "ctrl-shift"])
