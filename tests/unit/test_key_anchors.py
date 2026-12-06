@@ -60,6 +60,7 @@ from tests.unit.list_peer import (
     changed,
     click,
     cursor,
+    drag_gesture,
     key,
     move_to_top,
     native_press,
@@ -788,9 +789,13 @@ def test_nothing_acts_on_a_ctrl_shift_clicks_range_before_its_write_shows_it(
     else:
         assert owner.tree.shown() == wanted
     acts = 0 if shown else 1
+    # The gesture starts on Foxtrot, a pick, so that only the unknown record refuses the drag, and
+    # not the rule that a drag needs the pressed sheet among the picks (#335).
+    gesture = drag_gesture(owner)
+    assert gesture.DragOriginY == owner.tree.line(row("Foxtrot")) and "Foxtrot" in wanted
     for _ in range(2):
         if act == "drag":
-            owner.start_drag(object())
+            owner.start_drag(gesture)
             owner._drag = None
             assert dragged == [wanted] * acts
         else:
@@ -1022,7 +1027,7 @@ def test_a_ctrl_shift_click_behind_a_drags_intake_is_refused() -> None:
     dragged = bind_drag(owner)
     queued_click(owner, row("Alfa"), MOD1 | SHIFT)
     native_press(owner, row("Echo"))
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Echo"]]
     owner.post(owner.end_drag, "ending a drag")
     queued_click(owner, row("Foxtrot"), SHIFT)
