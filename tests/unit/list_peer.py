@@ -144,6 +144,7 @@ METHODS = (
     "_toggle_held_off",
     "_hold_ranges",  # From #313's fix on, as is the next.
     "_ranges_shown",
+    "_mark_range",  # From #352's third round on.
     "_account_write",  # From #310's third round on, as are the next two.
     "_account",
     "_follow_engine",
@@ -1031,6 +1032,7 @@ def sheet_list(book: Book, source: str = SOURCE) -> Any:
         _ranges_held=None,
         _range_start=None,
         _range_moved=False,
+        _range_revision=0,
         _drag_release=False,
         _drag=None,
         _gap=None,

@@ -20,21 +20,24 @@ at a refresh, so the cursor and the anchor keep their rows until then; the renam
 never picked, since its ref no longer proves it (#28).
 
 A sheet that another window moved into a range since the list's write can lie in the list's range
-from its anchor and not in the tree's from its cursor, or the reverse. A Ctrl+Shift+click's
-listener compared the tree's changes with the rows the list's range adds, and refused the press
-when they differed; it now compares them with the rows the tree's range adds, and its write shows
-the list's range. It does so only while the picks are the record that the list's last write showed
-with the tree's cursor: after a press the engine skipped, a key, an intake, or a listener that
-changed the picks since that write, the tree may have ranged against other picks or from another
-anchor than the list's, and the count compares with the rows the list adds, as before. A refresh
-run inside a range press's listener, after the last sheet's deletion,
-left the listener ranging from a row that no longer exists, which raised `IndexError`.
+from its anchor and not in the tree's from its cursor, or the reverse. A Ctrl+Shift+click's listener
+compared the tree's changes with the rows the list's range adds, and refused the press when they
+differed; it now compares them with the rows the tree's range adds, and its write shows the list's
+range. It does so only while the picks are the record that the list's last write showed with the
+tree's cursor, and the list's anchor is a pick: after a press the engine skipped, a key, an intake,
+or a listener that changed the picks since that write, also input or a write run inside the
+listener's native calls, and from an anchor that a refusal with nothing to drop left behind (#392),
+the tree may have ranged against other picks or from another anchor than the list's, and the count
+compares with the rows the list adds, as before. A refresh run inside a range press's listener,
+after the last sheet's deletion, left the listener ranging from a row that no longer exists, which
+raised `IndexError`.
 
 The real list runs over the simulated peer of `list_peer`, whose native range presses select from
 the tree's anchor, made at its cursor when it has none, and whose `select` and `clearSelection`
 leave the tree no anchor when it showed a selected row.
 """
 
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
 
@@ -1023,6 +1026,107 @@ def test_a_ctrl_shift_click_behind_a_drags_intake_is_refused() -> None:
     assert dragged == [["Echo"]]
     owner.post(owner.end_drag, "ending a drag")
     queued_click(owner, row("Foxtrot"), SHIFT)
+    owner.run_queue()
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 2
+
+
+def ctrl_shift_click_running(owner: Any, name: str, inside: Callable[[], None]) -> None:
+    """A Ctrl+Shift+click on `name` whose listener lets `inside` run within its first read of the
+    rows' geometry, after the listener read the count, the record and where the tree ranged from,
+    as a UNO call can let queued work run (`_Mouse._handle`); then its release and its write."""
+    geometry = owner.geometry
+    ran = False
+
+    def read() -> Any:
+        nonlocal ran
+        found = geometry()
+        if not ran:
+            ran = True
+            inside()
+        return found
+
+    owner.geometry = read
+    press(owner, row(name), modifiers=MOD1 | SHIFT)
+    owner.geometry = geometry
+    release(owner, row(name))
+    owner.run_queue()
+
+
+def test_a_ctrl_shift_click_with_keys_inside_its_listener_is_refused() -> None:
+    """Bravo clicked, then a Ctrl+Shift+click on Hotel: the tree ranges from Bravo and adds six
+    rows. Inside the listener's native calls, Shift+Home picks Alfa too and Ctrl+Space toggles it
+    off, which moves the list's anchor there: the picks are the record again, but the list's range
+    from Alfa adds seven rows. The listener took the tree's range, as many rows as it changed, and
+    added the list's, Alfa included, which the user had just toggled off. Keys inside those calls,
+    and an anchor the picks lack, each leave the count compared with the rows the list adds, as on
+    `main`: refused, with the notice."""
+    owner = clicked("Bravo")
+
+    def keys() -> None:
+        owner.tree_key(HOME, SHIFT)
+        owner.tree_key(SPACE, MOD1)
+
+    ctrl_shift_click_running(owner, "Hotel", keys)
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+
+
+def test_a_ctrl_shift_click_with_keys_restoring_the_record_inside_is_refused() -> None:
+    """Bravo clicked and Charlie Shift+clicked; Ctrl+Down twice, and their write, leave the tree's
+    cursor and the list's anchor on Echo. A Ctrl+Shift+click on Hotel: the tree ranges from Echo
+    and adds four rows. Inside the listener's native calls, Up three times and Shift+Down pick
+    Bravo and Charlie again, with the anchor on Bravo: the picks are the record and the anchor is
+    a pick, but the list's range from Bravo adds Delta too, five rows. The listener took the tree's
+    range and added the list's, Delta included, which the tree never selected. A key inside those
+    calls leaves the count compared with the rows the list adds, as on `main`: refused, with the
+    notice."""
+    owner = clicked("Bravo")
+    queued_click(owner, row("Charlie"), SHIFT)
+    owner.run_queue()
+    owner.tree_key(DOWN, MOD1)
+    owner.tree_key(DOWN, MOD1)
+    owner.run_queue()
+    assert anchor(owner) == "Echo" == NAMES[owner._range_start]
+
+    def keys() -> None:
+        for code, modifiers in ((UP, 0), (UP, 0), (UP, 0), (DOWN, SHIFT)):
+            owner.tree_key(code, modifiers)
+        assert picks(owner) == ["Bravo", "Charlie"] and anchor(owner) == "Bravo"
+
+    ctrl_shift_click_running(owner, "Hotel", keys)
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+
+
+def test_a_ctrl_shift_click_with_calc_tabs_followed_inside_its_listener_is_refused() -> None:
+    """Bravo clicked and Echo Ctrl+clicked, so the tree's cursor is on Echo. A Ctrl+Shift+click on
+    Hotel: the tree ranges from Echo and adds three rows. Inside the listener's native calls, the
+    list follows Calc's tabs, Bravo and Echo with Bravo shown, and writes them: the picks are the
+    record again, the write marked the tree's cursor as the list's, and the list's anchor is on
+    Bravo, from which its range adds five rows. A write inside those calls leaves the count
+    compared with the rows the list adds, as on `main`: refused, with the notice."""
+    owner = clicked("Bravo")
+    queued_click(owner, row("Echo"), MOD1)
+    owner.run_queue()
+    ctrl_shift_click_running(owner, "Hotel", lambda: owner.follow_tabs(["Bravo", "Echo"], "Bravo"))
+    assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 1
+
+
+def test_a_ctrl_shift_click_after_a_refusal_with_nothing_picked_acts_as_before() -> None:
+    """Bravo clicked and Ctrl+clicked again, so nothing is picked and the list's anchor is on
+    Bravo. With Golf selected through accessibility, a Ctrl+Shift+click on Delta is refused, with
+    the notice: its write leaves the tree's cursor on Delta, while the refusal, which found no
+    picks to drop, left the list's anchor on Bravo (#392). A Ctrl+Shift+click on Foxtrot: the tree
+    adds Delta to Foxtrot, three rows, and the list Bravo to Foxtrot, five. The listener took the
+    tree's range and added the list's. An anchor that the picks lack can lie apart from the tree's
+    cursor over rows that are no picks, so the count compares with the rows the list adds, as on
+    `main`: refused, with a second notice."""
+    owner = clicked("Bravo")
+    queued_click(owner, row("Bravo"), MOD1)
+    owner.run_queue()
+    owner.tree.assistive_select("Golf")
+    queued_click(owner, row("Delta"), MOD1 | SHIFT)
+    owner.run_queue()
+    assert picks(owner) == [] and anchor(owner) == "Bravo" and len(owner.notices) == 1
+    queued_click(owner, row("Foxtrot"), MOD1 | SHIFT)
     owner.run_queue()
     assert picks(owner) == [] == owner.tree.shown() and len(owner.notices) == 2
 
