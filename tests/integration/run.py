@@ -62,6 +62,7 @@ from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 from typing import Any, cast
+from xml.dom import minidom
 
 import uno
 import unohelper
@@ -185,6 +186,31 @@ def add_package(installer, profile, package, record, environment=None):
         seconds.append(round(time.monotonic() - started, 3))
 
 
+def disable_application_updater(profile: Path) -> None:
+    """Set the Windows application preference before any painted office can start."""
+    registry = profile / "user" / "registrymodifications.xcu"
+    namespace = "http://openoffice.org/2001/registry"
+    if registry.exists():
+        settings = minidom.parse(str(registry))
+    else:
+        settings = minidom.parseString(f'<oor:items xmlns:oor="{namespace}"/>')
+    path = "/org.openoffice.Office.Update/Update"
+    # A reused profile can already have an explicit setting. Keep its other preferences and
+    # their namespace declarations, including prefixes used in attribute values.
+    for item in settings.documentElement.getElementsByTagName("item"):
+        if item.getAttributeNS(namespace, "path") == path:
+            for prop in item.getElementsByTagName("prop"):
+                if prop.getAttributeNS(namespace, "name") == "Enabled":
+                    item.removeChild(prop)
+    override = minidom.parseString(
+        f'<item xmlns:oor="{namespace}" oor:path="{path}">'
+        '<prop oor:name="Enabled" oor:op="fuse"><value>false</value></prop></item>'
+    )
+    settings.documentElement.appendChild(settings.importNode(override.documentElement, True))
+    registry.parent.mkdir(parents=True, exist_ok=True)
+    registry.write_bytes(settings.toxml(encoding="utf-8"))
+
+
 @contextmanager
 def office_session(
     program,
@@ -217,6 +243,8 @@ def office_session(
             (profile_path / "user" / "registrymodifications.xcu").write_text(
                 settings, encoding="utf-8"
             )
+        if os.name == "nt" and not headless:
+            disable_application_updater(profile_path)
         pipe = "sheet_manager_" + uuid.uuid4().hex
         environment = os.environ.copy()
         environment.pop("WAYLAND_DISPLAY", None)

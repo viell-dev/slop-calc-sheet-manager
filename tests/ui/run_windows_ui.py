@@ -14,8 +14,8 @@ manager; Windows calls only find the office's popups and dialogs and take screen
 
 Rules for changing it:
 
-- One private office with the `win` interface, a fresh profile whose only settings turn off the
-  first-run dialogs, as the feasibility probe did, and the built OXT installed with `unopkg`.
+- One private office with the `win` interface and the built OXT installed with `unopkg`. The
+  fresh profile disables the first-run dialogs and LibreOffice's application updater (#385).
   Startup alone is retried, by `office_session`; never a check.
 - The workbook window is maximised to the live work area and every position is read from the
   window, the tree and the pointer calibration; the runner's screen is 1024×768 at 96 DPI today,
@@ -279,6 +279,18 @@ def main():
             vcl="win",
             settings=SETTINGS,
         ) as (context, desktop_service, directory):
+            provider = context.ServiceManager.createInstanceWithContext(
+                "com.sun.star.configuration.ConfigurationProvider", context
+            )
+            updater = provider.createInstanceWithArguments(
+                "com.sun.star.configuration.ConfigurationAccess",
+                (property_value("nodepath", "/org.openoffice.Office.Update/Update"),),
+            )
+            try:
+                result["application_updater_enabled"] = updater.getPropertyValue("Enabled")
+                assert result["application_updater_enabled"] is False
+            finally:
+                updater.dispose()
             lab = WindowsLab(context, desktop_service, directory, output, real_input)
             result["list_calibrations"] = lab.calibrations  # Filled in place (#301).
             checks = run_checks(lab, output, arguments.check or ())
