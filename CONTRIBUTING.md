@@ -171,6 +171,25 @@ promise or its checks change.
 Follow [RELEASING.md](RELEASING.md#prepare-and-dry-run) for release readiness and the
 [human usability gate](RELEASING.md#human-release-testing).
 
+## Add or update a translation
+
+Use literal English arguments to `tr()`. Add each new or changed message to every
+`locale/<language>.po` catalogue. An empty `msgstr` deliberately uses English. Keep Python format
+fields intact and use distinct LibreOffice `~` access keys within each dialog. The builder reads
+singular UTF-8 PO entries separated by blank lines, with no contexts or fuzzy flags. Preserve
+each entry's comment identifying where its message appears.
+
+For a new language, add its lower-case language tag to `locale/reviewed.json` with a `null` value.
+Translate the metadata labels from `Sidebar.xcu` and `description.xml` in the same catalogue.
+Translate `extension/description-en.txt` as `extension/description-<language>.txt` and copy
+`extension/help/en/` to `extension/help/<language>/` before translating its text and updating
+the XHP language attributes. Keep the Help IDs and filenames, and use LibreOffice's terminology.
+
+Build with `python tools/build.py --translation-preview`, install the preview in a private
+LibreOffice profile, and check its controls and Help with that interface language. Run
+`python tools/check.py` and follow [reviewed translations](RELEASING.md#reviewed-translations)
+before enabling the language for release.
+
 ## Pull requests
 
 Every change to `main` goes through a pull request with passing checks and is merged with a merge

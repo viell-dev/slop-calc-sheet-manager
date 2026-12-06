@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<helpdocument version="1.0">
+  <meta>
+    <topic id="sheet_manager_help" indexer="include" status="PUBLISH">
+      <title id="tit" xml-lang="sv">Snabbhjälp för Bladhanteraren</title>
+      <filename>/dev.viell.sheetmanager/index.xhp</filename>
+    </topic>
+  </meta>
+  <body>
+    <bookmark xml-lang="sv" branch="hid/SIDEBAR_SHEETMANAGERDECK"
+              id="bm_deck" localize="false"/>
+    <paragraph role="heading" id="hd_main" level="1" xml-lang="sv">Snabbhjälp för Bladhanteraren</paragraph>
+    <paragraph role="paragraph" id="par_intro" xml-lang="sv"><ahelp hid=".">Hantera bladen i den aktuella Calc-arbetsboken från sidopanelen.</ahelp> Den här snabbhjälpen ingår i tillägget och fungerar utan internetanslutning. Den fullständiga guiden finns på webben på engelska.</paragraph>
+    <paragraph role="heading" id="hd_picks" level="2" xml-lang="sv">Markera och visa blad, och använd Calcs bladflikar</paragraph>
+    <paragraph role="paragraph" id="par_picks" xml-lang="sv">Klicka på en rad för att markera den. Ctrl+klick lägger till eller tar bort en markering. Skift+klick markerar ett intervall. Dubbelklicka på ett synligt blad eller tryck på Enter för att visa det. Pilen visar vilket blad som visas i Calc. När du markerar rader i listan grupperas inga bladflikar för redigering.</paragraph>
+    <paragraph role="paragraph" id="par_group" xml-lang="sv">Ett bladkommando kan gruppera bladflikar i Calc. När det står ”Ändringar påverkar … flikar” längst ned påverkar celländringar hela gruppen. Klicka på en bladflik i Calc eller visa ett enskilt blad från listan för att avsluta grupperingen innan du redigerar celler.</paragraph>
+    <paragraph role="heading" id="hd_moves" level="2" xml-lang="sv">Flytta och byt namn på blad</paragraph>
+    <paragraph role="paragraph" id="par_moves" xml-lang="sv">Dra de markerade raderna till en infogningslinje eller använd Överst, Upp, Ned och Nederst. De markerade bladen behåller sin inbördes ordning. Högerklicka på en rad för att visa bladkommandon. Om raden är markerad gäller kommandot hela markeringen, annars gäller det bara den raden. Menytangenten eller Skift+F10 öppnar menyn för de markerade bladen. Byt namn på flera blad… öppnar en gemensam dialogruta. Flikfärg… öppnar Calcs färgdialogruta för de berörda bladen. Om flera blad berörs förblir de grupperade efteråt.</paragraph>
+    <paragraph role="heading" id="hd_recovery" level="2" xml-lang="sv">Otillgängliga åtgärder och återställning</paragraph>
+    <paragraph role="paragraph" id="par_recovery" xml-lang="sv">Otillgängliga åtgärder går inte att utföra. Deras hjälptext förklarar begränsningar, till exempel en skyddad bladstruktur eller att det bara finns ett synligt blad kvar. Använd Ctrl+Z för att ångra en flytt, visning av dolda blad eller ett namnbyte av flera blad i ett steg. Calcs inbyggda bladkommandon ångras på vanligt sätt i Calc. Om listan inte längre kan kontrollera vilka blad markeringen avser tas markeringen bort. Läs meddelandet, kontrollera vilket blad som visas och vilka flikar som är grupperade, och markera sedan på nytt.</paragraph>
+    <paragraph role="paragraph" id="par_shared" xml-lang="sv">I ett delat kalkylblad inaktiverar Calc Byt namn på blad och Flikfärg. Byt namn på flera blad är också otillgängligt eftersom Calc kan förlora de nya namnen när du sparar. Delning aktiverar dessutom ändringsregistrering, vilket inaktiverar Ta bort blad och flytt av blad. Infoga blad och Dölj blad är fortfarande tillgängliga under vanliga förutsättningar.</paragraph>
+    <paragraph role="paragraph" id="par_online" xml-lang="sv"><link href="https://viell-dev.github.io/slop-calc-sheet-manager/">Fullständig guide för Bladhanteraren (på webben, på engelska)</link> – utförliga anvisningar, kortkommandon, kända problem och felrapportering. Hjälp för Bladhanteraren (på webben) i snabbmenyn öppnar samma guide.</paragraph>
+  </body>
+</helpdocument>

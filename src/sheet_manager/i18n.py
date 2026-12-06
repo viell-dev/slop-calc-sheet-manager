@@ -1,17 +1,41 @@
-"""Translation boundary shared by generated metadata and future UI controls.
+"""Translate literal English UI messages using the packaged LibreOffice UI locale.
 
-Python UI strings go through `tr`. Metadata templates use `{{message}}`, which `tools/build.py`
-renders as English through it. That renderer supports only English: adding the first translation
-catalogue must also replace it with locale-aware XML/XCU element generation and per-locale
-description files. Keep English as the fallback.
+The UNO adapter selects the effective office locale before constructing a panel. Pure callers
+and sessions without a packaged catalogue use English. No process environment variables or
+system gettext directories participate in the lookup.
 """
+
+from gettext import GNUTranslations, NullTranslations
+from pathlib import Path
+
+LOCALE_DIR = Path(__file__).with_name("locale")
+_translation = NullTranslations()
+
+
+def translations(locale: str, directory: Path = LOCALE_DIR) -> NullTranslations:
+    """Load catalogues from most specific to least specific, then fall back to source text."""
+    parts = locale.lower().replace("_", "-").split("-")
+    if not all(part.isascii() and part.isalnum() for part in parts) or parts[0] == "en":
+        return NullTranslations()
+
+    result = NullTranslations()
+    for length in range(1, len(parts) + 1):
+        name = "-".join(parts[:length])
+        try:
+            with (directory / f"{name}.mo").open("rb") as catalogue:
+                current = GNUTranslations(catalogue)
+        except FileNotFoundError:
+            continue
+        current.add_fallback(result)
+        result = current
+    return result
+
+
+def use_locale(locale: str) -> None:
+    global _translation
+    _translation = translations(locale)
 
 
 def tr(message: str) -> str:
-    """Return the English source text until packaged translations are available.
-
-    Keep messages literal at call sites so a future catalogue extractor can find them.
-    Configuration templates currently render English only. Translated metadata will
-    need per-locale XML/XCU elements and description files, not single-string replacement.
-    """
-    return message
+    """Return a translated message or its English source text."""
+    return _translation.gettext(message)

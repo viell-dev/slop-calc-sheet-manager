@@ -43,6 +43,16 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+      - name: Build the translation preview
+        if: github.event_name == 'pull_request' && matrix.python == '3.14'
+        run: .venv/bin/python tools/build.py --translation-preview --output dist/translation-preview
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request' && matrix.python == '3.14'
+        with:
+          name: translation-preview
+          path: dist/translation-preview/*
+          if-no-files-found: error
+
   docs:
     name: Documentation
     runs-on: ubuntu-24.04

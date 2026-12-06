@@ -26,6 +26,12 @@ Extension Manager checks
 the [stable feed](https://viell-dev.github.io/slop-calc-sheet-manager/updates/stable.xml) through
 its own update mechanism. See [Install, update, and remove][install] for update and removal steps.
 
+## Languages
+
+The published extension and its online guide are in English. Translation previews follow
+LibreOffice's interface language, with English as the fallback. Swedish is awaiting language
+review ([#170](https://github.com/viell-dev/slop-calc-sheet-manager/issues/170)).
+
 ## Try it
 
 In a workbook with sheets ordered **Summary**, **Jan**, **Feb**, **Notes**:

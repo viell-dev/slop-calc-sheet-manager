@@ -5,6 +5,10 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 
 ## Unreleased
 
+- Prepare interface translations with English fallback. Swedish is available in translation
+  preview builds while its release review is pending
+  ([#170](https://github.com/viell-dev/slop-calc-sheet-manager/issues/170)).
+
 - Disable **Rename Sheets…** in shared spreadsheets, where Calc can discard the new names on save
   ([#387](https://github.com/viell-dev/slop-calc-sheet-manager/issues/387)).
 

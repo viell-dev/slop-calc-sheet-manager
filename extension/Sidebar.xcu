@@ -5,7 +5,7 @@
   <node oor:name="Content">
     <node oor:name="DeckList">
       <node oor:name="SheetManagerDeck" oor:op="replace">
-        <prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">{{Sheet Manager}}</value></prop>
+        <prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Sheet Manager</value></prop>
         <prop oor:name="Id" oor:type="xs:string"><value>SheetManagerDeck</value></prop>
         <prop oor:name="IconURL" oor:type="xs:string"><value>%origin%/icons/deck.svg</value></prop>
         <prop oor:name="HighContrastIconURL" oor:type="xs:string"><value>%origin%/icons/deck.svg</value></prop>
@@ -15,7 +15,7 @@
     </node>
     <node oor:name="PanelList">
       <node oor:name="SheetManagerPanel" oor:op="replace">
-        <prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">{{Sheet Manager}}</value></prop>
+        <prop oor:name="Title" oor:type="xs:string"><value xml:lang="en-US">Sheet Manager</value></prop>
         <prop oor:name="Id" oor:type="xs:string"><value>SheetManagerPanel</value></prop>
         <prop oor:name="DeckId" oor:type="xs:string"><value>SheetManagerDeck</value></prop>
         <prop oor:name="ContextList"><value oor:separator=";">Calc, any, visible ;</value></prop>

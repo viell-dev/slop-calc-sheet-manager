@@ -116,6 +116,18 @@ documented in [RELEASING.md](https://github.com/viell-dev/slop-calc-sheet-manage
 | Compatible newer updates are offered and install correctly | `test_updates.py`, `tests/ui/update_dialog.py` | Provider/dependency checks in integration; real dialogs, download/install and same-profile restart in Linux UI jobs, using gen and loopback feeds. See the [release verification boundary](https://github.com/viell-dev/slop-calc-sheet-manager/blob/main/RELEASING.md#verification-boundary) for GUI, HTTPS and post-publication limits. |
 | The live feeds offer the published update and the public package replaces the installed build | `tools/live_update_check.py`, with offline validation controls in `test_live_update_check.py` | [After publication](https://github.com/viell-dev/slop-calc-sheet-manager/blob/main/RELEASING.md#publish), in the pinned Linux lab. Both public packages are checksum-verified; live UNO offers, same-profile installation and the panel factory are measured. The dialog remains covered by the loopback check. |
 
+## Interface language
+
+`tests/unit/test_i18n.py` checks catalogue coverage for literal UI messages and metadata labels,
+format fields and rename-dialog mnemonics. It loads the packaged MO through gettext and checks
+regional, language and English fallback. It also checks that a preview is reproducible and that
+the default build excludes the locale's entire payload until approval matches the text.
+
+The unit checks cover package contents and do not measure clipping, translation quality, or native
+Help lookup in Swedish. Check the installed preview in a painted LibreOffice session with the
+language pack. Track the Swedish verification and fluent review in
+[#170](https://github.com/viell-dev/slop-calc-sheet-manager/issues/170).
+
 ## Sheet identity and synchronization
 
 | Promise | Current checks | Runs and limits |

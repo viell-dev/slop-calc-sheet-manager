@@ -1,0 +1,6 @@
+Bladhanteraren visar bladen i en Calc-arbetsbok i en lodrät lista i sidopanelen. Klicka på en rad för att markera den, och dubbelklicka eller tryck på Enter för att visa bladet. Flytta blad genom att dra dem eller använda knapparna överst, snabbmenyn eller kortkommandon. Från listans meny kan du använda Calcs kommandon Infoga blad, Ta bort blad, Byt namn på blad, Dölj blad och Flikfärg. Du kan också byta namn på flera blad samtidigt genom att söka och ersätta text. Varje flytt eller namnbyte som tillägget utför kan ångras i ett steg.
+
+Användarguiden på engelska beskriver installation, användning, kompatibilitet och kända problem: https://viell-dev.github.io/slop-calc-sheet-manager/
+
+Kräver LibreOffice 26.2.1 eller senare med stöd för Python.
+Licens: MPL-2.0 (Mozilla Public License 2.0). Hela licensen finns i LICENSE.txt.

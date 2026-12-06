@@ -1,0 +1,551 @@
+# Swedish preview. See CONTRIBUTING.md for translation and review instructions.
+msgid ""
+msgstr ""
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. rename
+msgid "A sheet name cannot be empty."
+msgstr "Ett bladnamn får inte vara tomt."
+
+#. rename
+msgid "A sheet name cannot contain a null character."
+msgstr "Ett bladnamn får inte innehålla ett nolltecken."
+
+#. rename
+msgid "A sheet name cannot contain : \\ / ? * [ or ]."
+msgstr "Ett bladnamn får inte innehålla : \\ / ? * [ eller ]."
+
+#. rename
+msgid "A sheet name cannot begin or end with an apostrophe."
+msgstr "Ett bladnamn får inte börja eller sluta med en apostrof."
+
+#. rename
+msgid "Another sheet would also be named {name}."
+msgstr "Ett annat blad skulle också heta {name}."
+
+#. rename
+msgid "Another sheet is already named {name}."
+msgstr "Ett annat blad heter redan {name}."
+
+#. rename
+msgid "Too close to {other}, another new name: Calc can treat them as one name."
+msgstr "För likt det nya namnet {other}. Calc kan uppfatta dem som samma namn."
+
+#. rename
+msgid "Too close to {other}, another sheet's name: Calc can treat them as one name."
+msgstr "För likt ett annat blads namn, {other}. Calc kan uppfatta dem som samma namn."
+
+#. rename
+msgid "Sheet names must be unique."
+msgstr "Bladnamnen måste vara unika."
+
+#. rename
+msgid "The sheets to rename no longer exist."
+msgstr "Bladen som ska byta namn finns inte längre."
+
+#. rename
+msgid "{old}   (unchanged)"
+msgstr "{old}   (oförändrat)"
+
+#. rename
+msgid "Correct 1 name before renaming."
+msgstr "Rätta ett namn innan du byter namn."
+
+#. rename
+msgid "Correct {count} names before renaming."
+msgstr "Rätta {count} namn innan du byter namn."
+
+#. rename
+msgid "No name has changed yet."
+msgstr "Inget namn har ändrats än."
+
+#. rename
+msgid "{changed} of {count} sheets will be renamed."
+msgstr "{changed} av {count} blad byter namn."
+
+#. reorder
+msgid "Sheet names must be nonempty and unique."
+msgstr "Bladnamnen måste vara unika och får inte vara tomma."
+
+#. reorder
+msgid "A scenario must follow its base sheet."
+msgstr "Ett scenario måste följa efter sitt basblad."
+
+#. reorder
+msgid "A workbook must contain a base sheet."
+msgstr "En arbetsbok måste innehålla ett basblad."
+
+#. reorder
+msgid "The selected sheets no longer exist."
+msgstr "De markerade bladen finns inte längre."
+
+#. reorder
+msgid "Scenario sheets move only with their base sheet."
+msgstr "Scenarioblad kan bara flyttas tillsammans med sitt basblad."
+
+#. reorder
+msgid "The drop gap is outside the sheet list."
+msgstr "Släppositionen ligger utanför bladlistan."
+
+#. reorder
+msgid "Unknown move action."
+msgstr "Okänd flyttåtgärd."
+
+#. reorder
+msgid "The target must contain every sheet exactly once."
+msgstr "Målet måste innehålla varje blad exakt en gång."
+
+#. reorder
+msgid "A scenario block cannot be split or reversed."
+msgstr "Ett scenarioblock kan varken delas eller vändas."
+
+#. sheet_list
+msgid "hidden"
+msgstr "dolt"
+
+#. sheet_list
+msgid "protected"
+msgstr "skyddat"
+
+#. sheet_list
+msgid "scenario"
+msgstr "scenario"
+
+#. sheet_list
+msgid "Sheets"
+msgstr "Blad"
+
+#. sheet_list
+msgid "Sheets, current sheet: {name}"
+msgstr "Blad, aktuellt blad: {name}"
+
+#. uno_list
+msgid "Sheet Manager"
+msgstr "Bladhanteraren"
+
+#. uno_list
+msgid "Calc could not go to this sheet. The view was left as it was."
+msgstr "Calc kunde inte gå till det här bladet. Vyn är oförändrad."
+
+#. uno_list
+msgid "Calc could not go to this sheet, and the previous view could not be restored. Check which sheets are active and selected before editing cells."
+msgstr "Calc kunde inte gå till det här bladet eller återställa den tidigare vyn. Kontrollera vilka blad som är aktiva och markerade innan du redigerar celler."
+
+#. uno_list
+msgid "Calc kept other sheets selected. Click the sheet's tab before editing cells."
+msgstr "Andra blad är fortfarande markerade i Calc. Klicka på bladets flik innan du redigerar celler."
+
+#. uno_list
+msgid "Wait for the current move to finish."
+msgstr "Vänta tills den pågående flytten är klar."
+
+#. uno_list
+msgid "Select sheets to move."
+msgstr "Markera de blad du vill flytta."
+
+#. uno_list, uno_rename, uno_reorder, uno_show
+msgid "The sheet list has changed. Check it and try again."
+msgstr "Bladlistan har ändrats. Kontrollera den och försök igen."
+
+#. uno_list, uno_reorder
+msgid "Sheets moved."
+msgstr "Bladen har flyttats."
+
+#. uno_list
+msgid "The sheets changed while this dialog was open. Cancel and try again."
+msgstr "Bladen ändrades medan dialogrutan var öppen. Avbryt och försök igen."
+
+#. uno_list, uno_menu
+msgid "The sheets changed while the menu was open. The command was not run."
+msgstr "Bladen ändrades medan menyn var öppen. Kommandot kördes inte."
+
+#. uno_list
+msgid "Sheets may have been added or removed during the drag. Nothing was moved."
+msgstr "Blad kan ha lagts till eller tagits bort medan du drog. Inga blad flyttades."
+
+#. uno_menu
+msgid "Insert Sheet..."
+msgstr "Infoga blad..."
+
+#. uno_menu
+msgid "Delete Sheet..."
+msgstr "Ta bort blad..."
+
+#. uno_menu
+msgid "Rename Sheet..."
+msgstr "Byt namn på blad..."
+
+#. uno_menu
+msgid "Hide Sheet"
+msgstr "Dölj blad"
+
+#. uno_menu
+msgid "Tab Color..."
+msgstr "Flikfärg..."
+
+#. uno_menu
+msgid "Choose one sheet to insert a sheet next to it."
+msgstr "Markera ett blad att infoga ett nytt blad intill."
+
+#. uno_menu
+msgid "Choose one sheet to rename it."
+msgstr "Markera ett blad vars namn du vill ändra."
+
+#. uno_menu
+msgid "Show the hidden sheets first."
+msgstr "Visa de dolda bladen först."
+
+#. uno_menu, uno_rename, uno_reorder, uno_show
+msgid "This document is read-only."
+msgstr "Dokumentet är skrivskyddat."
+
+#. uno_menu, uno_rename, uno_reorder, uno_show
+msgid "The document's sheet structure is protected."
+msgstr "Dokumentets bladstruktur är skyddad."
+
+#. uno_menu, uno_rename
+msgid "Sheets cannot be renamed in a shared spreadsheet."
+msgstr "I delade kalkylblad går det inte att byta namn på blad."
+
+#. uno_menu
+msgid "The tab color cannot be changed in a shared spreadsheet."
+msgstr "I delade kalkylblad går det inte att ändra flikfärgen."
+
+#. uno_menu
+msgid "This sheet is protected."
+msgstr "Det här bladet är skyddat."
+
+#. uno_menu
+msgid "The tab color cannot be changed for protected sheets."
+msgstr "Flikfärgen kan inte ändras för skyddade blad."
+
+#. uno_menu
+msgid "Sheets cannot be deleted while changes are being recorded."
+msgstr "Blad kan inte tas bort medan ändringar registreras."
+
+#. uno_menu
+msgid "Protected sheets cannot be deleted."
+msgstr "Skyddade blad kan inte tas bort."
+
+#. uno_menu
+msgid "Calc cannot safely undo deleting {sheet} or {other}, because it confuses their names. Rename one of them first."
+msgstr "Calc kan inte säkert ångra att {sheet} eller {other} tas bort eftersom namnen förväxlas. Byt namn på ett av bladen först."
+
+#. uno_menu
+msgid "At least one other sheet must stay visible."
+msgstr "Minst ett annat blad måste vara synligt."
+
+#. uno_menu, uno_rename, uno_show
+msgid "Sheet Manager could not verify that this is safe."
+msgstr "Bladhanteraren kunde inte kontrollera att åtgärden är säker."
+
+#. uno_menu
+msgid "Calc could not restore the view after the sheet menu."
+msgstr "Calc kunde inte återställa vyn efter bladmenyn."
+
+#. uno_menu
+msgid "Calc's previous viewed sheet and selected tabs could not be restored safely. Check them before editing."
+msgstr "Det gick inte att säkert återställa det visade bladet och de markerade flikarna i Calc. Kontrollera dem innan du börjar redigera."
+
+#. uno_menu
+msgid "Sheet Manager Help (online)"
+msgstr "Hjälp för Bladhanteraren (på webben)"
+
+#. uno_menu
+msgid "Calc could not select exactly these sheets."
+msgstr "Calc kunde inte markera exakt de här bladen."
+
+#. uno_menu
+msgid "Calc does not allow this command for these sheets now."
+msgstr "Calc tillåter inte kommandot för de här bladen just nu."
+
+#. uno_menu
+msgid "Calc reported an error while running the command, which may have started. Calc stays on the targeted sheets; check them before editing."
+msgstr "Calc rapporterade ett fel när kommandot kördes. Kommandot kan ha påbörjats. De berörda bladen är fortfarande markerade i Calc. Kontrollera dem innan du börjar redigera."
+
+#. uno_menu
+msgid "Calc's previous viewed sheet and selected tabs could not be restored. Check them before editing."
+msgstr "Det gick inte att återställa det visade bladet och de markerade flikarna i Calc. Kontrollera dem innan du börjar redigera."
+
+#. uno_menu, uno_show
+msgid "Show Sheet"
+msgstr "Visa blad"
+
+#. uno_menu, uno_show
+msgid "Show Sheets"
+msgstr "Visa flera blad"
+
+#. uno_menu
+msgid "Rename Sheets..."
+msgstr "Byt namn på flera blad..."
+
+#. uno_menu
+msgid "Move to top (Alt+Home)"
+msgstr "Flytta längst upp (Alt+Home)"
+
+#. uno_menu
+msgid "Move up (Alt+Up)"
+msgstr "Flytta upp (Alt+Upp)"
+
+#. uno_menu
+msgid "Move down (Alt+Down)"
+msgstr "Flytta ned (Alt+Ned)"
+
+#. uno_menu
+msgid "Move to bottom (Alt+End)"
+msgstr "Flytta längst ned (Alt+End)"
+
+#. uno_moves
+msgid "Move selected sheets to the top (Alt+Home)."
+msgstr "Flytta markerade blad längst upp (Alt+Home)."
+
+#. uno_moves
+msgid "Move selected sheets up one place (Alt+Up)."
+msgstr "Flytta markerade blad ett steg upp (Alt+Upp)."
+
+#. uno_moves
+msgid "Move selected sheets down one place (Alt+Down)."
+msgstr "Flytta markerade blad ett steg ned (Alt+Ned)."
+
+#. uno_moves
+msgid "Move selected sheets to the bottom (Alt+End)."
+msgstr "Flytta markerade blad längst ned (Alt+End)."
+
+#. uno_moves
+msgid "Top"
+msgstr "Överst"
+
+#. uno_moves
+msgid "Up"
+msgstr "Upp"
+
+#. uno_moves
+msgid "Down"
+msgstr "Ned"
+
+#. uno_moves
+msgid "Bottom"
+msgstr "Nederst"
+
+#. uno_panel
+msgid "Sheet Manager could not open its sheet list ({error}). Close and reopen the document, or restart LibreOffice. If it happens again, see Troubleshooting in the Sheet Manager guide to report it."
+msgstr "Bladhanteraren kunde inte öppna bladlistan ({error}). Stäng och öppna dokumentet igen eller starta om LibreOffice. Om felet uppstår igen finns anvisningar för felrapportering under Troubleshooting i guiden för Bladhanteraren."
+
+#. uno_rename
+msgid "Choose two or more sheets to rename them together."
+msgstr "Markera minst två blad för att byta namn på dem samtidigt."
+
+#. uno_rename
+msgid "Enable undo before renaming sheets."
+msgstr "Aktivera Ångra innan du byter namn på blad."
+
+#. uno_rename
+msgid "Finish the current undo action before renaming sheets."
+msgstr "Slutför den pågående åtgärden i ångringshistoriken innan du byter namn på blad."
+
+#. uno_rename
+msgid "Protected sheets cannot be renamed."
+msgstr "Det går inte att byta namn på skyddade blad."
+
+#. uno_rename
+msgid "The rename plan is invalid. Check the list and try again."
+msgstr "Namnändringarna är ogiltiga. Kontrollera listan och försök igen."
+
+#. uno_rename
+msgid "No name has changed."
+msgstr "Inget namn har ändrats."
+
+#. uno_rename, uno_rename_dialog
+msgid "Rename Sheets"
+msgstr "Byt namn på flera blad"
+
+#. uno_rename
+msgid "Sheets renamed."
+msgstr "Bladen har bytt namn."
+
+#. uno_rename
+msgid "Renaming the sheets failed and could not be undone. Check the sheet names."
+msgstr "Det gick inte att byta namn på bladen eller ångra åtgärden. Kontrollera bladnamnen."
+
+#. uno_rename
+msgid "Calc did not accept the name {name}. No sheet was renamed."
+msgstr "Calc godtog inte namnet {name}. Inget blad bytte namn."
+
+#. uno_rename
+msgid "Renaming the sheets failed. No sheet was renamed."
+msgstr "Det gick inte att byta namn på bladen. Inget blad bytte namn."
+
+#. uno_rename_dialog
+msgid "~Find:"
+msgstr "~Sök efter:"
+
+#. uno_rename_dialog
+msgid "Text to find in the new names."
+msgstr "Text att söka efter i de nya namnen."
+
+#. uno_rename_dialog
+msgid "Re~place with:"
+msgstr "~Ersätt med:"
+
+#. uno_rename_dialog
+msgid "Text that replaces it. Leave it empty to remove the text."
+msgstr "Text som ersätter söktexten. Lämna tomt för att ta bort söktexten."
+
+#. uno_rename_dialog
+msgid "Replace ~All"
+msgstr "Ersätt ~alla"
+
+#. uno_rename_dialog
+msgid "Replace the text in every new name. Matches are exact, case included."
+msgstr "Ersätt texten i alla nya namn. Sökningen tar hänsyn till stora och små bokstäver."
+
+#. uno_rename_dialog
+msgid "~Sheets:"
+msgstr "~Blad:"
+
+#. uno_rename_dialog
+msgid "~New name:"
+msgstr "~Nytt namn:"
+
+#. uno_rename_dialog
+msgid "The selected sheet's new name."
+msgstr "Det nya namnet på det markerade bladet."
+
+#. uno_rename_dialog
+msgid "R~eset All"
+msgstr "Å~terställ alla"
+
+#. uno_rename_dialog
+msgid "Put back every sheet's current name."
+msgstr "Återställ varje blads nuvarande namn."
+
+#. uno_rename_dialog
+msgid "~Rename"
+msgstr "Byt na~mn"
+
+#. uno_rename_dialog
+msgid "Cancel"
+msgstr "Avbryt"
+
+#. uno_rename_dialog
+msgid "Type the text to find first."
+msgstr "Skriv först texten du vill söka efter."
+
+#. uno_rename_dialog
+msgid "The replacement did not change any proposed names."
+msgstr "Ersättningen ändrade inget av de föreslagna namnen."
+
+#. uno_rename_dialog
+msgid "No new name contains {text}."
+msgstr "Inget nytt namn innehåller {text}."
+
+#. uno_reorder
+msgid "The move plan is invalid. Check the list and try again."
+msgstr "Den nya bladordningen är ogiltig. Kontrollera listan och försök igen."
+
+#. uno_reorder
+msgid "Activate this document's window before moving sheets."
+msgstr "Aktivera dokumentets fönster innan du flyttar blad."
+
+#. uno_reorder
+msgid "Calc cannot move {name} by its name, because it takes the name for {other}. Rename one of them first."
+msgstr "Calc kan inte flytta {name} via dess namn eftersom det förväxlas med {other}. Byt namn på ett av bladen först."
+
+#. uno_reorder
+msgid "Sheet Manager could not verify that this move is safe."
+msgstr "Bladhanteraren kunde inte kontrollera att flytten är säker."
+
+#. uno_reorder
+msgid "Sheets cannot move while changes are being recorded."
+msgstr "Blad kan inte flyttas medan ändringar registreras."
+
+#. uno_reorder
+msgid "Enable undo before moving sheets."
+msgstr "Aktivera Ångra innan du flyttar blad."
+
+#. uno_reorder
+msgid "Finish the current undo action before moving sheets."
+msgstr "Slutför den pågående åtgärden i ångringshistoriken innan du flyttar blad."
+
+#. uno_reorder
+msgid "Increase undo history to at least two steps before moving these sheets."
+msgstr "Öka antalet ångringssteg till minst två innan du flyttar de här bladen."
+
+#. uno_reorder
+msgid "The sheets are already in that position."
+msgstr "Bladen ligger redan på den platsen."
+
+#. uno_reorder
+msgid "Move Sheets"
+msgstr "Flytta blad"
+
+#. uno_reorder
+msgid "The current sheet selection could not be read."
+msgstr "Det gick inte att läsa vilka blad som är markerade."
+
+#. uno_reorder
+msgid "The move failed. The original order was restored."
+msgstr "Flytten misslyckades. Den ursprungliga ordningen har återställts."
+
+#. uno_reorder
+msgid "The move failed and the original order could not be restored. Check the document."
+msgstr "Flytten misslyckades och den ursprungliga ordningen gick inte att återställa. Kontrollera dokumentet."
+
+#. uno_reorder
+msgid "The active sheet or tab selection could not be restored."
+msgstr "Det gick inte att återställa det aktiva bladet eller de markerade flikarna."
+
+#. uno_show
+msgid "None of these sheets is hidden."
+msgstr "Inget av de här bladen är dolt."
+
+#. uno_show
+msgid "Sheets cannot be shown while changes are being recorded."
+msgstr "Dolda blad kan inte visas medan ändringar registreras."
+
+#. uno_show
+msgid "Enable undo before showing sheets."
+msgstr "Aktivera Ångra innan du visar blad."
+
+#. uno_show
+msgid "Increase undo history to at least {count} steps to show these sheets."
+msgstr "Öka antalet ångringssteg till minst {count} för att visa de här bladen."
+
+#. uno_show
+msgid "Finish the current undo action before showing sheets."
+msgstr "Slutför den pågående åtgärden i ångringshistoriken innan du visar blad."
+
+#. uno_show
+msgid "Activate this document's window before showing sheets."
+msgstr "Aktivera dokumentets fönster innan du visar blad."
+
+#. uno_show
+msgid "Sheets shown."
+msgstr "Bladen visas nu."
+
+#. uno_show
+msgid "Showing the sheets failed. They are hidden again."
+msgstr "Det gick inte att visa bladen. De är dolda igen."
+
+#. uno_show
+msgid "Showing the sheets failed and could not be undone. Check the document."
+msgstr "Det gick inte att visa bladen eller ångra åtgärden. Kontrollera dokumentet."
+
+#. uno_status
+msgid "Cell edits affect every grouped Calc tab. The sheet list's picks are separate."
+msgstr "Celländringar påverkar alla grupperade bladflikar i Calc. Markeringen i bladlistan är separat."
+
+#. uno_status
+msgid "Why the sheet list's selection was cleared. Disappears after ten seconds."
+msgstr "Förklarar varför markeringen i bladlistan togs bort. Försvinner efter tio sekunder."
+
+#. uno_status
+msgid "Selection cleared to avoid acting on the wrong sheets. Select again."
+msgstr "Markeringen togs bort för att undvika att fel blad påverkas. Markera bladen igen."
+
+#. uno_status
+msgid "Edits affect {count} Calc tabs: {names}"
+msgstr "Ändringar påverkar {count} flikar: {names}"

@@ -191,6 +191,25 @@ keyboard and context menu. Include layout, focus, feedback, and refusal reasons.
 The [desktop test guide](docs/manual-tests.md) supplies cases to select from;
 its platform inventory is not a requirement to make one person test every host.
 
+## Reviewed translations
+
+Release tooling calls the default OXT build. A translation ships only if its entry in
+`locale/reviewed.json` matches the fingerprint of the reviewed catalogue, description and bundled
+Help, including their English description and Help sources. A missing or stale approval leaves
+that whole language out of the OXT, so regular releases can continue with English fallback.
+
+Use a pull request's `translation-preview` CI artifact for language review. Those OXTs have a
+`-translation-preview` suffix and include languages awaiting review. When translated text changes,
+request review again. After the fluent reviewer confirms the text and any corrections are
+incorporated, record the review link in the follow-up PR and put the fingerprint printed by this
+command in the corresponding language's entry:
+
+```sh
+python -c 'from pathlib import Path; from tools.catalogues import review_digest; print(review_digest(Path.cwd(), "sv"))'
+```
+
+Record first publication of a reviewed language in the changelog and update the README and guide.
+
 ## Prepare and dry-run
 
 1. On a task branch, set the version in `extension/description.xml`. Move the changes being

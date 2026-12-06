@@ -29,11 +29,12 @@ from typing import cast
 import uno
 import unohelper
 from com.sun.star.awt import Rectangle, WindowDescriptor, XWindowListener
+from com.sun.star.beans import PropertyValue
 from com.sun.star.container import NoSuchElementException
 from com.sun.star.lang import EventObject, XComponent, XServiceInfo
 from com.sun.star.ui import LayoutSize, XSidebarPanel, XToolPanel, XUIElement, XUIElementFactory
 
-from sheet_manager.i18n import tr
+from sheet_manager.i18n import tr, use_locale
 from sheet_manager.uno_calc import report
 from sheet_manager.uno_list import SheetList
 from sheet_manager.uno_status import text_control
@@ -209,6 +210,24 @@ class PanelFactory(unohelper.Base, XUIElementFactory, XServiceInfo):
     def createUIElement(self, resource_url, arguments):
         if resource_url != RESOURCE_URL:
             raise NoSuchElementException(resource_url, self)
+        # LibreOffice resolves this at startup from the requested and installed UI languages.
+        try:
+            provider = self._context.ServiceManager.createInstanceWithContext(
+                "com.sun.star.configuration.ConfigurationProvider", self._context
+            )
+            argument = PropertyValue()
+            argument.Name, argument.Value = "nodepath", "/org.openoffice.Setup/L10N"
+            access = provider.createInstanceWithArguments(
+                "com.sun.star.configuration.ConfigurationAccess", (argument,)
+            )
+            try:
+                locale = str(access.getPropertyValue("ooLocale"))
+            finally:
+                access.dispose()
+            use_locale(locale)
+        except Exception:
+            use_locale("")
+            report("selecting the Sheet Manager interface language")
         named = {argument.Name: argument.Value for argument in arguments}
         return SheetPanel(self._context, resource_url, named)
 

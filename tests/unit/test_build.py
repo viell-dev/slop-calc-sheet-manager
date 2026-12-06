@@ -7,7 +7,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-from tools.build import DESCRIPTION_NS, ROOT, build, render, version
+from tools.build import DESCRIPTION_NS, ROOT, build, version
+from tools.catalogues import included_locales, localized_files
 
 OOR = "{http://openoffice.org/2001/registry}"
 
@@ -33,6 +34,14 @@ def test_two_builds_are_identical_and_allowlisted(tmp_path: Path) -> None:
             "icons/deck.svg",
             "help/en/dev.viell.sheetmanager/index.xhp",
             "LICENSE.txt",
+            *(
+                name
+                for locale in included_locales(ROOT, preview=False)
+                for name in (
+                    *localized_files(locale),
+                    f"pythonpath/sheet_manager/locale/{locale}.mo",
+                )
+            ),
             *(
                 f"pythonpath/sheet_manager/{name}.py"
                 for name in (
@@ -132,11 +141,6 @@ def test_metadata_and_registration_agree(tmp_path: Path) -> None:
         assert {n.text for n in sidebar.findall(f".//prop[@{OOR}name='ContextList']/value")} == {
             "Calc, any, visible ;"
         }
-
-
-def test_translation_rendering_escapes_xml() -> None:
-    assert render("{{Sheets & panels}}", xml=True) == "Sheets &amp; panels"
-    assert render("{{Sheets & panels}}", xml=False) == "Sheets & panels"
 
 
 def test_pure_package_does_not_import_uno() -> None:

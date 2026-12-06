@@ -10,6 +10,13 @@
 
 See [Compatibility and known issues](./known-issues.md) for the environments that are tested.
 
+## Languages
+
+The published extension and this guide use English. A translation preview uses LibreOffice's
+**User interface** language (under **Tools ▸ Options ▸ Languages and Locales ▸ General**) after
+restart. An unsupported language or missing translation shows English. Swedish is awaiting review
+([#170](https://github.com/viell-dev/slop-calc-sheet-manager/issues/170)).
+
 ## Install
 
 Download an available `.oxt` from [Releases and test builds](./releases.md). Test builds are marked
