@@ -1,4 +1,4 @@
-"""Drag gestures that come before their press's listener, behind other input (#304, #318).
+"""Drag gestures that come before their press's listener, behind other input (#304, #318, #335).
 
 VCL recognizes a drag gesture within its handling of the pointer's motion (#264), so the gesture
 can come before its press's queued listener (#269). The gesture then carries the list's record of
@@ -22,6 +22,15 @@ picks, and a drop moved them. No drag starts then.
 - A press whose listener failed, wherever the failure fell, is left undecided by the mouse
   listener's guard, so that neither the gesture nor the release acts on it (#318). Neither does
   the gesture of a press during which the list dropped every pick.
+- A press that changes nothing in the tree, as in the gutter, leaves the picks shown, so an
+  earlier input's write that lands after it shows that input's picks with no row the user pressed.
+  A drag carries the picks only if the sheet the user pressed is one of them (#335): the sheet
+  under the gesture's origin, the press's position, and, when a press whose listener has run and
+  whose release's listener has not was made at that point, the sheet that listener decided. After
+  the rows moved under a held press, the gesture may be that press's or a later one's at the same
+  pixel, so both must be picks (#386's second review). A drag from any pick carries every pick; one
+  from a pick that a Ctrl+press deselected, or from below the rows, carries nothing, except a
+  Ctrl+press in a pick's gutter whose gesture comes before its listener (#391).
 
 The real list runs over the simulated peer of `list_peer`, with `start_drag` bound and the
 document's checks stubbed (`bind_drag`).
@@ -36,6 +45,7 @@ import pytest
 from tests.unit.list_peer import (
     DOWN,
     END,
+    HIT_X,
     HOME,
     LABEL_X,
     LEFT,
@@ -48,15 +58,19 @@ from tests.unit.list_peer import (
     NativeFailure,
     bind_drag,
     click,
+    drag_gesture,
     key,
     listen,
     move_to_top,
     native_press,
+    paint,
     picks,
     press,
     queued_click,
     release,
+    resize,
     sheet_list,
+    wheel,
 )
 
 NAMES = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
@@ -128,7 +142,7 @@ def test_a_drag_across_a_selection_keys_write_drags_nothing(
     native_press(owner, row("Delta"))
     if written:
         run_until(owner, "showing the selection")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == (after if written else []), f"dragged the key's picks, {carried}"
     owner.run_queue()
     assert "Delta" in picks(owner)
@@ -153,7 +167,7 @@ def test_a_drag_from_a_row_the_tree_showed_selected_across_a_keys_write_drags_no
     native_press(owner, row("Bravo"))
     run_until(owner, "showing the selection")
     assert owner.tree.shown() == shown
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [], "dragged the key's picks, which the user did not press"
 
 
@@ -172,7 +186,7 @@ def test_a_drag_across_a_ctrl_keys_write_that_moves_nothing_drags_the_pressed_sh
     native_press(owner, row("Delta"))
     if written:
         run_until(owner, "showing the selection")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == ([["Delta"]] if written else []), "dragged Alfa, not Delta"
 
 
@@ -189,7 +203,7 @@ def test_a_drag_across_a_type_aheads_jump_drags_the_pressed_sheet_or_nothing(
     native_press(owner, row("Delta"))
     if jumped:
         run_until(owner, "type-ahead")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == ([] if jumped else [["Delta"]])
 
 
@@ -205,7 +219,7 @@ def test_a_press_before_keys_write_does_not_keep_their_picks_for_a_drag() -> Non
     native_press(owner, row("Bravo"))
     owner.run_queue()
     assert picks(owner) == ["Bravo"] == owner.tree.shown()
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Bravo"]], "dragged Alfa, which the tree did not show selected"
 
 
@@ -218,7 +232,7 @@ def test_a_press_on_a_picked_row_after_the_keys_write_keeps_the_picks_for_a_drag
     assert picks(owner) == ["Alfa", "Bravo"] == owner.tree.shown()
     native_press(owner, row("Bravo"))
     owner.run_queue()
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Alfa", "Bravo"]]
 
 
@@ -249,7 +263,7 @@ def test_a_drag_across_the_write_of_a_key_that_holds_nothing_drags_the_pressed_s
     assert picks(owner) == picked and owner._toggles_held is None and owner._ranges_held is None
     native_press(owner, row(pressed))
     run_until(owner, "showing the selection")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [[pressed]], "dragged the earlier picks"
 
 
@@ -276,7 +290,7 @@ def test_a_drag_across_an_earlier_clicks_write_drags_the_pressed_sheet(
     run_until(owner, "a mouse release")
     native_press(owner, row(pressed))
     run_until(owner, "showing the selection")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [[pressed]], "dragged the earlier click's picks"
 
 
@@ -290,7 +304,7 @@ def test_a_drag_across_the_write_of_a_click_on_the_pick_drags_nothing() -> None:
     run_until(owner, "a mouse release")
     native_press(owner, row("Golf"))
     run_until(owner, "showing the selection")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == []
     owner.run_queue()
     assert len(owner.notices) == 1 and picks(owner) == ["Golf"] == owner.tree.shown()
@@ -308,7 +322,7 @@ def test_a_drag_behind_an_earlier_clicks_listener_drags_nothing(listeners: str) 
     queued_click(owner, row("Alfa"), 0)
     native_press(owner, row("Delta"))
     run_until(owner, listeners)
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [], "dragged Alfa, not Delta"
 
 
@@ -330,7 +344,7 @@ def test_a_drag_after_a_failed_press_listener_drags_nothing(written: bool) -> No
     if written:
         run_until(owner, "showing the selection")
         assert owner.tree.shown() == ["Bravo"]
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [], "dragged Bravo, not Delta"
     owner.run_queue()
     release(owner, row("Delta"))
@@ -367,7 +381,7 @@ def test_a_drag_after_a_press_listener_that_failed_after_deciding_drags_nothing(
     assert owner.failures == ["a mouse press"]
     assert picks(owner) == ["Bravo", "Delta"], "the failure came before the picks were dropped"
     owner.run_queue()
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [], "dragged Delta, which the user had deselected"
 
 
@@ -388,7 +402,7 @@ def test_a_drag_from_a_press_during_which_every_pick_was_dropped_drags_nothing()
     owner.tree_key(DOWN, 0)
     owner.run_queue()
     assert picks(owner) and owner._ranges_held is None and owner._toggles_held is None
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [], "dragged the key's pick"
 
 
@@ -404,7 +418,7 @@ def test_a_click_after_a_failed_press_listener_acts() -> None:
     click(owner, row("Echo"))
     assert picks(owner) == ["Echo"]
     native_press(owner, row("Echo"))
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Echo"]]
 
 
@@ -472,7 +486,7 @@ def test_a_drag_from_a_pick_the_tree_stopped_showing_selected_carries_no_other_p
     assistive_hotel_then_press(owner, "Alfa")
     if ran is not None:
         run_until(owner, ran)
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == after, "dragged Bravo, which the tree did not show selected"
 
 
@@ -494,7 +508,7 @@ def test_a_drag_from_the_only_pick_after_an_assistive_selection_drags_it() -> No
     owner, dragged = clicked("Alfa")
     assistive_hotel_then_press(owner, "Alfa")
     owner.run_queue()
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Alfa"]]
 
 
@@ -507,7 +521,7 @@ def gesture_inside_the_listener(owner: Any, seam: str) -> None:
 
         def claim_then_gesture() -> None:
             claim()
-            owner.start_drag(object())
+            owner.start_drag(drag_gesture(owner))
 
         owner.claim_window = claim_then_gesture
         return
@@ -518,7 +532,7 @@ def gesture_inside_the_listener(owner: Any, seam: str) -> None:
     def gesture_then_name() -> str:
         if owner._pointer_depth and not fired:
             fired.append(True)
-            owner.start_drag(object())
+            owner.start_drag(drag_gesture(owner))
         return name()
 
     token.getName = gesture_then_name
@@ -580,7 +594,7 @@ def test_a_press_that_kept_unshown_picks_leaves_no_write_waiting(
     if ran is not None:
         run_until(owner, ran)
         assert not owner._write_waits
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == after
     if after:
         owner.post(owner.end_drag, "ending a drag")  # The drop's, which takes the release.
@@ -610,7 +624,7 @@ def test_a_refused_drag_from_a_press_whose_write_waits_writes_at_its_release() -
     owner.run_queue()
     assert owner._write_waits and owner.tree.cursor.label == "Bravo"
     owner.book.isReadonly = lambda: True
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     owner.run_queue()
     assert dragged == [] and owner._press is None and owner._write_waits
     release(owner, row("Alfa"))
@@ -621,13 +635,363 @@ def test_a_refused_drag_from_a_press_whose_write_waits_writes_at_its_release() -
     assert owner.notices == []
 
 
+# A drag carries the picks only if the sheet under its press is one of them (#335).
+
+
+def test_a_drag_from_a_row_a_write_had_shown_selected_drags_no_earlier_clicks_pick() -> None:
+    """Alfa picked; "a" typed and a click on Bravo, all before their work runs. Type-ahead's write
+    shows Alfa over the tree's Bravo, and Bravo's press listener runs. The user presses Alfa, which
+    the tree shows selected, so the press changes nothing; then Bravo's release listener and its
+    write, which shows Bravo, and the gesture before Alfa's press listener. It dragged Bravo, a
+    sheet the user did not press. Alfa, under the press, is not picked: no drag starts, and the
+    press's listener and release then pick Alfa."""
+    owner, dragged = clicked("Alfa")
+    typed(owner, "a")
+    queued_click(owner, row("Bravo"), 0)
+    run_until(owner, "type-ahead")
+    run_until(owner, "a mouse press")
+    native_press(owner, row("Alfa"))
+    assert owner.tree.shown() == ["Alfa"]
+    run_until(owner, "a mouse release")
+    run_until(owner, "showing the selection")
+    assert owner.tree.shown() == ["Bravo"]
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [], "dragged Bravo, which the user did not press"
+    owner.run_queue()
+    release(owner, row("Alfa"))
+    owner.run_queue()
+    assert picks(owner) == ["Alfa"] == owner.tree.shown()
+
+
+@pytest.mark.parametrize("ran", ["a mouse press", "a mouse release"])
+def test_a_drag_across_a_refresh_that_writes_an_earlier_clicks_pick_drags_nothing(ran: str) -> None:
+    """Bravo picked; a click on Alfa and a press on Delta, all before their listeners. Alfa's press
+    listener, or that and its release's, runs, then a refresh that keeps the rows writes the
+    picks, Alfa, over the tree's Delta, and the gesture comes before Delta's press listener: it
+    dragged Alfa (#323). Delta, under the press, is not picked: no drag starts."""
+    owner, dragged = clicked("Bravo")
+    queued_click(owner, row("Alfa"), 0)
+    native_press(owner, row("Delta"))
+    owner.book.sheet("Foxtrot").color = 1  # Another window recolours a sheet.
+    run_until(owner, ran)
+    owner.queue.insert(0, (owner.refresh, "refreshing the sheet list"))
+    run_until(owner, "refreshing the sheet list")
+    assert owner.tree.shown() == ["Alfa"]
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [], "dragged Alfa, which the user did not press"
+
+
+def bravo_and_delta() -> tuple[Any, list[list[str]]]:
+    owner, dragged = clicked("Bravo")
+    queued_click(owner, row("Delta"))
+    owner.run_queue()
+    assert picks(owner) == ["Bravo", "Delta"] == owner.tree.shown()
+    return owner, dragged
+
+
+@pytest.mark.parametrize(
+    "listener,after",
+    [
+        pytest.param(False, [], id="before-the-listener"),
+        pytest.param(True, [["Charlie"]], id="after-the-listener"),
+    ],
+)
+def test_a_drag_from_the_gutter_drags_the_pressed_sheet_or_nothing(
+    listener: bool, after: list[list[str]]
+) -> None:
+    """Bravo and Delta picked; a press in the gutter of Charlie's row, which the tree's hit test
+    misses, so it changes nothing natively (#342). A gesture before the press's listener dragged
+    Bravo and Delta from Charlie's row, which the user did not pick. Charlie is not picked then,
+    so no drag starts; after the listener, which picks Charlie, the drag carries it."""
+    owner, dragged = bravo_and_delta()
+    native_press(owner, row("Charlie"), x=HIT_X - 10)
+    assert owner.tree.shown() == ["Bravo", "Delta"]
+    if listener:
+        owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == after, "dragged Bravo and Delta from Charlie's row"
+
+
+def test_a_drag_from_the_gutter_of_a_pick_drags_the_picks() -> None:
+    """Control: the same press in the gutter of Delta's row, a pick, drags both picks."""
+    owner, dragged = bravo_and_delta()
+    native_press(owner, row("Delta"), x=HIT_X - 10)
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [["Bravo", "Delta"]]
+
+
+@pytest.mark.parametrize(
+    "listener,kept",
+    [
+        # As on `main`: the gesture's intake took the Ctrl press's change before its listener ran,
+        # which then refuses the toggle, and the picks go with the notice.
+        pytest.param(False, [], id="before-the-listener"),
+        pytest.param(True, ["Delta"], id="after-it"),
+    ],
+)
+def test_a_drag_from_a_pick_that_a_ctrl_press_deselected_drags_nothing(
+    listener: bool, kept: list[str]
+) -> None:
+    """Bravo and Delta picked; a Ctrl+press on Bravo deselects it, natively and in the list. The
+    drag carried Delta from Bravo's row, which the user had just deselected. It starts nothing."""
+    owner, dragged = bravo_and_delta()
+    native_press(owner, row("Bravo"), MOD1)
+    if listener:
+        owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [], "dragged Delta from Bravo's row"
+    owner.run_queue()
+    release(owner, row("Bravo"))
+    owner.run_queue()
+    assert picks(owner) == kept == owner.tree.shown()
+    assert len(owner.notices) == (0 if kept else 1)
+
+
+@pytest.mark.parametrize(
+    "listener,carried",
+    [
+        # A limit, as on `main`: the press changed nothing in the tree, and the list has not yet
+        # toggled Bravo off, so Bravo is still a pick, and the drag carries it too.
+        pytest.param(False, [["Bravo", "Delta"]], id="before-the-listener"),
+        pytest.param(True, [], id="after-it"),
+    ],
+)
+def test_a_ctrl_press_in_a_picks_gutter_drags_the_picks_only_before_its_listener(
+    listener: bool, carried: list[list[str]]
+) -> None:
+    """Bravo and Delta picked; a Ctrl+press in the gutter of Bravo's row, which the tree's hit
+    test misses: it changes nothing natively (#342), and its listener toggles Bravo off. After the
+    listener, Bravo is no pick, and no drag starts, where `main` dragged Delta. Before it, the drag
+    carries both picks, Bravo included, which the user meant to toggle off. The gesture's event
+    has the modifiers of the motion, not of the press, so it cannot tell a Ctrl press (#391)."""
+    owner, dragged = bravo_and_delta()
+    native_press(owner, row("Bravo"), MOD1, x=HIT_X - 10)
+    assert owner.tree.shown() == ["Bravo", "Delta"]
+    if listener:
+        owner.run_queue()
+        assert picks(owner) == ["Delta"]
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == carried
+
+
+@pytest.mark.parametrize("listener", [False, True], ids=["before-the-listener", "after-it"])
+def test_a_drag_from_below_the_rows_drags_nothing(listener: bool) -> None:
+    """Bravo and Delta picked; a press below the last row. Once its listener had run, the drag
+    carried both picks from empty space. No sheet is under the press: no drag starts."""
+    owner, dragged = bravo_and_delta()
+    native_press(owner, len(NAMES) + 1)
+    if listener:
+        owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == []
+
+
+@pytest.mark.parametrize("pressed", ["Bravo", "Delta", "Foxtrot"], ids=["first", "middle", "last"])
+@pytest.mark.parametrize("listener", [False, True], ids=["before-the-listener", "after-it"])
+def test_a_drag_from_any_pick_carries_every_pick(pressed: str, listener: bool) -> None:
+    """Control: Bravo, Delta and Foxtrot picked; a drag from each of them carries all three."""
+    owner, dragged = bravo_and_delta()
+    queued_click(owner, row("Foxtrot"))
+    owner.run_queue()
+    native_press(owner, row(pressed))
+    if listener:
+        owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [["Bravo", "Delta", "Foxtrot"]]
+
+
+@pytest.mark.parametrize("listener", [False, True], ids=["before-the-listener", "after-it"])
+def test_a_drag_in_a_scrolled_list_carries_the_sheet_under_the_press(listener: bool) -> None:
+    """Control: twenty sheets of which five show, scrolled by the wheel to start at the eleventh;
+    a press on the line that shows the thirteenth and a drag carry that sheet. The origin is in
+    the tree's pixels, which map through the scrolled rows as the press's do."""
+    names = [f"Sheet {number}" for number in range(1, 21)]
+    owner = sheet_list(Book(names))
+    dragged = bind_drag(owner)
+    owner.tree.visible = 5
+    click(owner, 0)
+    wheel(owner, 10)
+    owner.run_queue()  # The hold the paint of the scrolled rows began ends.
+    native_press(owner, 12)
+    if listener:
+        owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [["Sheet 13"]]
+
+
+def moved_under_a_held_press(
+    change: str, also: bool, ended: bool = True
+) -> tuple[Any, list[list[str]], str]:
+    """Eight sheets of which four show. The user picks a sheet, with `also` the sheet that the rows'
+    change below brings under the press too, and presses the pick's gutter, which changes nothing
+    natively; its listener runs. While the button is held the rows move: the wheel scrolls them by
+    one, the view grows by a row, as when the selection notice goes and a list scrolled to its end
+    shows one more above, or another window moves the pressed sheet down and the refresh rebuilds
+    the rows. The change holds presses until work posted after it has run, which runs once `ended`.
+    Returns the list, the drags it started, and the next sheet, which the press's point now
+    shows."""
+    names = list(NAMES)
+    owner = sheet_list(Book(names))
+    owner.tree.visible = 4
+    pressed, there = {"wheel": ("Charlie", "Delta"), "taller": ("Golf", "Foxtrot")}.get(
+        change, ("Bravo", "Charlie")
+    )
+    if change == "taller":
+        wheel(owner, len(names))  # Echo to Hotel.
+        owner.run_queue()
+    click(owner, row(pressed))
+    if also:
+        queued_click(owner, row(there))
+        owner.run_queue()
+    dragged = bind_drag(owner)
+    native_press(owner, row(pressed), x=HIT_X - 10)
+    owner.run_queue()
+    if change == "wheel":
+        wheel(owner, 1)  # Bravo to Echo: the press's line now shows Delta.
+    elif change == "taller":
+        resize(owner, 5)  # Delta to Hotel: the press's line now shows Foxtrot.
+        paint(owner)
+    else:
+        owner.book.move("Bravo", row("Delta"))  # Alfa, Charlie, Delta, Bravo.
+        owner.post(owner.refresh, "refreshing the sheet list")
+        work, _ = owner.queue.pop(0)
+        work()
+    if ended:
+        owner.run_queue()
+    node = owner.tree.getClosestNodeForLocation(LABEL_X, owner.tree.origin[1])
+    assert node is not None and node.label == there
+    return owner, dragged, there
+
+
+@pytest.mark.parametrize("ended", [True, False], ids=["hold-ended", "held"])
+@pytest.mark.parametrize("also", [False, True], ids=["pressed-alone", "and-the-sheet-now-there"])
+@pytest.mark.parametrize("change", ["wheel", "taller", "refresh"])
+def test_a_drag_from_a_held_press_after_the_rows_moved_needs_the_sheet_now_there_picked(
+    change: str, also: bool, ended: bool
+) -> None:
+    """The cost of #386's second review. The held press's own drag, once the change's hold has
+    ended, carried the pressed sheet. But its gesture's origin is the press's point, which now
+    shows the next sheet, and a later press there, after a release, gives the same gesture (the
+    next test): the list cannot tell which sheet the user pressed. The drag starts only if both are
+    picks, and then carries every pick, as a drag from either would. While the hold lasts, none
+    starts."""
+    owner, dragged, _ = moved_under_a_held_press(change, also, ended)
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == ([picks(owner)] if also and ended else [])
+
+
+def native_release(owner: Any, x: int) -> None:
+    """The release of the held press as the tree handles it at once, its listener queued behind
+    the work already posted, as VCL queues a window's mouse listeners
+    (`VCLXWindowImpl::callBackAsync`)."""
+    line = owner.tree.origin[1]
+    owner.tree.release()
+    event = SimpleNamespace(Buttons=LEFT, X=x, Y=line, Modifiers=0, ClickCount=1)
+    owner.post(lambda: listen(owner, owner.mouse_released, event), "a mouse release")
+
+
+@pytest.mark.parametrize("also", [False, True], ids=["pressed-alone", "and-the-sheet-now-there"])
+@pytest.mark.parametrize("change", ["wheel", "taller", "refresh"])
+def test_a_later_press_at_a_held_presss_point_never_drags_the_held_presss_sheet(
+    change: str, also: bool
+) -> None:
+    """#386's second review. As above, and the user releases the held press and presses the gutter
+    at the same pixel, the next sheet's, after the double-click time, so that VCL counts a new
+    click. LibreOffice is busy: the release's listener and the new press's wait, and the gesture
+    comes first. The held press's record, which its release's listener clears, still has that
+    point, so an earlier build of this fix took its sheet for the pressed one, and the drag carried
+    it, as `main` did. The drag starts only if the sheet the user pressed is a pick too."""
+    owner, dragged, there = moved_under_a_held_press(change, also)
+    point = owner.tree.origin
+    native_release(owner, HIT_X - 10)
+    native_press(owner, owner.book.names().index(there), x=HIT_X - 10)
+    assert owner.tree.origin == point
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == ([picks(owner)] if also else [])
+
+
+def test_a_drag_from_the_point_of_a_ctrl_press_that_deselected_its_sheet_drags_nothing() -> None:
+    """Bravo, Charlie and Delta picked; a Ctrl+press on Charlie deselects it, and its listener
+    runs. With the button held, the wheel scrolls Delta under the press. The gesture's origin now
+    shows Delta, a pick, but the user pressed Charlie, which a build that mapped the origin
+    alone took for Delta: the drag carried Bravo and Delta. A later press there would have pressed
+    Delta; the list cannot tell which, so no drag starts."""
+    owner = sheet_list(Book(list(NAMES)))
+    owner.tree.visible = 4
+    click(owner, row("Bravo"))
+    for name in ("Charlie", "Delta"):
+        queued_click(owner, row(name))
+        owner.run_queue()
+    dragged = bind_drag(owner)
+    native_press(owner, row("Charlie"), MOD1)
+    owner.run_queue()
+    assert picks(owner) == ["Bravo", "Delta"]
+    wheel(owner, 1)
+    owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == []
+
+
+def test_a_drag_from_another_point_is_not_refused_for_a_press_whose_release_waits() -> None:
+    """Bravo and Delta picked; a Ctrl+press on Bravo deselects it, its listener runs, and the user
+    releases it while LibreOffice is busy, so the release's listener waits. A press on Delta,
+    dragged before its listener: the gesture's origin is not the deselecting press's point, so the
+    gesture is the later press's, and the drag carries Delta."""
+    owner = sheet_list(Book(list(NAMES)))
+    click(owner, row("Bravo"))
+    queued_click(owner, row("Delta"))
+    owner.run_queue()
+    dragged = bind_drag(owner)
+    native_press(owner, row("Bravo"), MOD1)
+    owner.run_queue()
+    native_release(owner, LABEL_X)
+    native_press(owner, row("Delta"))
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [["Delta"]]
+
+
+@pytest.mark.parametrize("raced", [True, False], ids=["before-the-write", "after-it"])
+def test_a_quick_press_after_an_escaped_drag_drags_the_picks_the_release_shows(
+    raced: bool,
+) -> None:
+    """Still as on `main`: Alfa and Bravo picked and dragged from Alfa, and Esc cancels the drag.
+    Its release selects Alfa alone natively, and the release's write shows both picks again
+    (#356). A quick press on Alfa, made before that write or after it, changes nothing natively,
+    and the drag from it carries both, the picks the screen showed. The list cannot tell the
+    press made before the write, after which the tree showed Alfa alone, from one made after it,
+    nor would refusing either keep the drag of the picks that the user sees (#335)."""
+    owner, dragged = clicked("Alfa")
+    queued_click(owner, row("Bravo"))
+    owner.run_queue()
+    native_press(owner, row("Alfa"))
+    owner.run_queue()
+    owner.start_drag(drag_gesture(owner))
+    owner.post(owner.end_drag, "ending a drag")  # Esc: the drag ends, and the release comes.
+    owner.run_queue()
+    owner.tree.release()
+    assert owner.tree.shown() == ["Alfa"]
+    event = SimpleNamespace(
+        Buttons=LEFT, X=LABEL_X, Y=owner.tree.line(row("Alfa")), Modifiers=0, ClickCount=1
+    )
+    listen(owner, owner.mouse_released, event)
+    if raced:
+        native_press(owner, row("Alfa"))
+        run_until(owner, "showing the selection")
+    else:
+        owner.run_queue()
+        native_press(owner, row("Alfa"))
+    assert owner.tree.shown() == ["Alfa", "Bravo"]
+    owner.start_drag(drag_gesture(owner))
+    assert dragged == [["Alfa", "Bravo"], ["Alfa", "Bravo"]]
+
+
 # Controls and costs.
 
 
 def press_then(owner: Any, steps: Callable[[Any], None]) -> None:
     native_press(owner, row("Delta"))
     steps(owner)
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
 
 
 def no_steps(owner: Any) -> None:
@@ -675,7 +1039,7 @@ def test_a_drag_of_a_ctrl_click_carries_the_picks_it_added_to() -> None:
     owner, dragged = clicked("Bravo")
     queued_click(owner, row("Delta"))
     run_until(owner, "a mouse press")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Bravo", "Delta"]]
 
 
@@ -688,7 +1052,7 @@ def test_a_drag_after_a_key_typed_while_the_button_is_held_drags_nothing() -> No
     run_until(owner, "a mouse press")
     owner.tree_key(DOWN, 0)
     assert picks(owner) == ["Echo"]
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [], "dragged the key's pick"
 
 
@@ -705,7 +1069,7 @@ def test_a_plain_press_on_a_picked_row_during_a_range_hold_keeps_the_picks() -> 
     native_press(owner, row("Bravo"))
     owner.run_queue()
     assert picks(owner) == ["Bravo", "Delta"]
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Bravo", "Delta"]]
 
 
@@ -718,7 +1082,7 @@ def test_a_drag_whose_listener_ran_before_a_plain_keys_write_is_refused() -> Non
     owner.tree_key(DOWN, 0)
     run_until(owner, "a mouse press")
     assert picks(owner) == ["Delta"]
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == []
 
 
@@ -729,8 +1093,8 @@ def test_a_drag_after_a_shift_clicks_listener_before_its_write_is_refused() -> N
     owner, dragged = clicked("Bravo")
     queued_click(owner, row("Delta"), SHIFT)
     run_until(owner, "a mouse press")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == []
     run_until(owner, "showing the selection")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Bravo", "Charlie", "Delta"]]

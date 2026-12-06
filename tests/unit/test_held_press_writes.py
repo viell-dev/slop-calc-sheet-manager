@@ -27,6 +27,7 @@ from tests.unit.list_peer import (
     changed,
     click,
     cursor,
+    drag_gesture,
     key,
     native_press,
     picks,
@@ -78,7 +79,7 @@ def test_a_drag_from_a_pick_carries_every_pick_and_its_end_shows_the_cursor() ->
     """Dropped in place: on gtk3 the drag takes the release, so the drag's end writes."""
     owner, dragged = every_sheet_picked()
     held_on_echo(owner)
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [NAMES]
     owner.post(owner.end_drag, "ending a drag")
     owner.run_queue()
@@ -136,7 +137,7 @@ def test_a_drag_before_its_press_listener_leaves_no_write_waiting(ended: str) ->
     assert sorted(picks(owner)) == ["Bravo", "Delta"] == owner.tree.shown()
     assert cursor(owner) == "Bravo" == owner.tree.cursor.label
     native_press(owner, row("Delta"))
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged == [["Bravo", "Delta"]]
     if ended == "after-the-write":
         owner.run_queue()

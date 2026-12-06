@@ -49,6 +49,7 @@ from tests.unit.list_peer import (
     bind_drag,
     click,
     cursor,
+    drag_gesture,
     key,
     listen,
     move_to_top,
@@ -718,7 +719,7 @@ def test_a_failed_repeat_with_nothing_else_counted_keeps_the_record() -> None:
     press(owner, row("Foxtrot"))
     owner.run_queue()
     owner.faults.fail("getModel")
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     owner.post(owner.end_drag, "ending a drag")
     owner.run_queue()
     assert dragged == [["Foxtrot"]]
@@ -1089,7 +1090,7 @@ def test_a_drag_pressed_before_a_clicks_release_listener_carries_the_pressed_she
     run(owner, 1)  # The click's press listener.
     native_press(owner, row("Delta"))
     run(owner, 2)  # The click's release listener and its write.
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     assert dragged in ([["Delta"]], []), "the click's picks, not the sheet pressed"
 
 

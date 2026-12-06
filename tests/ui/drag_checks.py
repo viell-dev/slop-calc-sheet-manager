@@ -16,10 +16,19 @@ from sheet_manager.reorder import Sheet, target_order
 from sheet_manager.uno_calc import select_tabs
 
 
-def drag(book, source, target, fraction, *, hold=0.0, cancel=False, shot=None):
+def drag(book, source, target, fraction, *, hold=0.0, cancel=False, shot=None, modifiers=()):
+    """Press on `source` with `modifiers` held for the press alone, as a Ctrl+press then dragged:
+    held through the drop, Ctrl makes gen's drop a copy, which the list refuses."""
     start = book.point(source)
     end = book.point(target, fraction)
-    book.pointer.press(*start)
+    for modifier in modifiers:
+        book.lab.input.key(modifier, True)
+    try:
+        book.pointer.press(*start)
+        time.sleep(0.1 if modifiers else 0)
+    finally:
+        for modifier in reversed(modifiers):
+            book.lab.input.key(modifier, False)
     book.pointer.glide(start, (start[0], start[1] + 12))
     book.pointer.glide((start[0], start[1] + 12), end)
     time.sleep(0.4 + hold)
@@ -29,6 +38,148 @@ def drag(book, source, target, fraction, *, hold=0.0, cancel=False, shot=None):
         book.lab.input.tap("Escape", pause=0.3)
     book.pointer.release()
     time.sleep(1.0)
+
+
+def pick(book, rows):
+    """Pick exactly these rows: a click on the first, then a Ctrl+click on each other one."""
+    book.click(rows[0])
+    for row in rows[1:]:
+        book.click(row, modifiers=("Control_L",))
+    names = [NAMES[row] for row in sorted(rows)]
+    wait_until(lambda: book.selection() == names, f"{names} picked")
+    return names
+
+
+def drag_moves(book, source, target, picked, case):
+    """Drag from `source` to the gap above `target` and check that exactly `picked` moved there,
+    as one undo step that keeps them picked; then undo it."""
+    before, undo_before = book.order(), book.undo_titles()
+    expected = list(target_order([Sheet(name) for name in before], picked, "drop", target))
+    drag(book, source, target, 0.25, shot=f"drag-pressed-{case}")
+    try:
+        wait_until(lambda: book.order() != before, f"{case}: the drop to move the sheets")
+    except AssertionError as error:
+        error.add_note(f"{case}: nothing moved; the list shows {book.selection()}")
+        raise
+    after, undo_after = book.order(), book.undo_titles()
+    evidence = {
+        "source": source,
+        "picked": picked,
+        "moved": [name for name in after if after.index(name) != before.index(name)][:8],
+        "as_expected": after == expected,
+        "undo_added": undo_after[: len(undo_after) - len(undo_before)],
+    }
+    assert after == expected, (case, evidence, after[:20], expected[:20])
+    assert evidence["undo_added"] == ["Move Sheets"], (case, evidence)
+    wait_until(lambda: book.selection() == picked, f"{case}: the moved rows to stay picked")
+    book.document.getUndoManager().undo()
+    wait_until(lambda: book.order() == before, f"{case}: one undo to restore the order")
+    return evidence
+
+
+def check_drags_carry_the_pressed_sheet(book):
+    """A drag starts only if the sheet under its press is among the picks, and carries them (#335).
+
+    VCL reports the press's own position as the drag gesture's origin, and the list maps it to a
+    row as it maps presses. A drag from an unpicked row moves that sheet alone; a drag of three
+    separate picks moves them all from each of them; both also with the list scrolled. A Ctrl+press
+    that deselects the middle one of three adjacent picks, dragged with Ctrl released, starts no
+    drag, and nothing moves, where `main` moved the other two. An
+    origin mapped to another row would refuse the first drags, or start the last one from a
+    neighbouring pick.
+    """
+    evidence = {}
+    pick(book, [2])
+    evidence["one_unpicked"] = drag_moves(book, 7, 12, [NAMES[7]], "one_unpicked")
+    for source in (3, 6, 10):
+        picked = pick(book, [3, 6, 10])
+        evidence[f"three_from_{source}"] = drag_moves(book, source, 14, picked, f"from_{source}")
+    book.show_row(70)
+    time.sleep(0.4)
+    first = book.first_visible()
+    assert first > 0, "the list did not scroll"
+    evidence["scrolled_first_visible"] = first
+    pick(book, [first + 1])
+    evidence["scrolled_one"] = drag_moves(
+        book, first + 4, first + 8, [NAMES[first + 4]], "scrolled_one"
+    )
+    picked = pick(book, [first + 2, first + 5])
+    evidence["scrolled_two"] = drag_moves(book, first + 5, first + 9, picked, "scrolled_two")
+    book.show_row(0)
+    time.sleep(0.4)
+    pick(book, [4, 5, 6])
+    before, undo_before = book.order(), book.undo_titles()
+    drag(book, 5, 12, 0.25, modifiers=("Control_L",), shot="drag-from-deselected")
+    time.sleep(0.6)
+    deselected = {
+        "order_unchanged": book.order() == before,
+        "undo_unchanged": book.undo_titles() == undo_before,
+        "selection": book.selection(),
+    }
+    evidence["ctrl_press_deselected"] = deselected
+    assert deselected["order_unchanged"] and deselected["undo_unchanged"], evidence
+    assert deselected["selection"] == [NAMES[4], NAMES[6]], evidence
+    return evidence
+
+
+def check_drag_after_the_wheel_while_held(book):
+    """A drag after the wheel scrolled the list under the held button starts only if the sheet now
+    under the press is a pick too, and then carries every pick.
+
+    The press's listener runs while the button is held, and then one notch of the wheel scrolls
+    the rows: the point of the press, which VCL reports as the drag gesture's origin, now shows a
+    later sheet. The paint of the scrolled rows holds presses until work posted then has run, and
+    the drag begins after that. A later press at that pixel, after a release whose listener has
+    not run yet, would give the same gesture, so the list cannot tell which of the two sheets the
+    user pressed (#386's second review). With the pressed sheet alone picked, nothing moves; with
+    the sheet now under the press picked too, the drag moves both, as one undo step.
+    """
+    evidence = {}
+    source = 3
+    for case in ("pressed_alone", "with_the_sheet_now_there"):
+        book.show_row(0)
+        time.sleep(0.4)
+        first = book.first_visible()
+        rows = [source] if case == "pressed_alone" else [source, source + evidence["scrolled_by"]]
+        picked = pick(book, rows)
+        before, undo_before = book.order(), book.undo_titles()
+        start = book.point(source)
+        book.pointer.press(*start)
+        try:
+            time.sleep(0.6)  # The press's listener runs.
+            book.pointer.wheel(*start, down=True, ticks=1)
+            time.sleep(0.6)  # The paint holds presses, and that hold ends.
+            scrolled = book.first_visible()
+            evidence.setdefault("scrolled_by", scrolled - first)
+            assert scrolled - first == evidence["scrolled_by"] > 0, (first, scrolled, evidence)
+            target = scrolled + 10
+            end = book.point(target, 0.25)
+            book.pointer.glide(start, (start[0], start[1] + 12))
+            book.pointer.glide((start[0], start[1] + 12), end)
+            time.sleep(0.4)
+            book.lab.screenshot(f"drag-after-wheel-{case}")
+        finally:
+            book.pointer.release()
+        time.sleep(1.0)
+        expected = before
+        if case != "pressed_alone":
+            expected = list(target_order([Sheet(name) for name in before], picked, "drop", target))
+        after, undo_after = book.order(), book.undo_titles()
+        evidence[case] = {
+            "picked": picked,
+            "under_the_press_after_the_wheel": NAMES[source + scrolled - first],
+            "moved": [name for name in after if after.index(name) != before.index(name)][:8],
+            "as_expected": after == expected,
+            "undo_added": undo_after[: len(undo_after) - len(undo_before)],
+        }
+        assert after == expected, evidence
+        wanted = [] if case == "pressed_alone" else ["Move Sheets"]
+        assert evidence[case]["undo_added"] == wanted, evidence
+        if wanted:
+            book.document.getUndoManager().undo()
+            wait_until(lambda b=before: book.order() == b, "one undo to restore the order")
+    book.show_row(0)  # Back to the top, where the checks that follow expect the list.
+    return evidence
 
 
 def check_drag_two_sheets(book, fraction, gap):
@@ -66,6 +217,9 @@ def check_drag_two_sheets(book, fraction, gap):
 
 
 def check_drop_in_place_and_escape(book):
+    # Row 6 must not be the top row in view: a drag resting there autoscrolls, and the drop
+    # then lands on a row that scrolled under the pointer.
+    book.show_row(0)
     book.click(6)
     before, undo_before = book.order(), book.undo_titles()
     drag(book, 6, 6, 0.8)

@@ -61,6 +61,8 @@ them (#269), so that work posted earlier, such as a refresh or the tab sample, r
 native press and the list's listener (#85, #288). `bind_drag` binds the real `start_drag`, with
 the document's checks stubbed, so that a test can recognize a drag gesture between a press, which
 `native_press` handles, and its listener, as VCL can within its handling of the motion (#264).
+The gesture's event (`drag_gesture`) reports the latest press's position as its origin, as
+VCL's does.
 The refresh schedule's timers run on `retry`, which advances the fake clock. Move to Top runs
 through `queue_move` and `_move_selection`; the reorder layer's `apply_order` is replaced by
 `Book.apply`, which refuses a stale snapshot as `is_current` does and otherwise moves the planned
@@ -193,6 +195,7 @@ METHODS = (
     "mouse_released",
     "press_failed",  # From #318 on.
     "_pressed_sheet_in_place",
+    "_pressed_sheets",  # From #335's fix on.
     "end_drag",
     "clear_drag_feedback",
     "follow_tabs",
@@ -477,6 +480,9 @@ class Tree:
         # line and the modifiers of the last press it handled, which that release acts on.
         self.waiting = False
         self.last = (0, 0)
+        # Where the latest press that began a click count was made, which VCL reports as a drag
+        # gesture's origin (`mnFirstMouseX`/`Y` in `ImplHandleMouseEvent`).
+        self.origin: tuple[int, int] | None = None
         self.cursor: Node | None = None
         # `ACTIVE_DESCENDANT_CHANGED`, which the list observes.
         self.cursor_listener: Callable[[int], None] | None = None
@@ -671,8 +677,12 @@ class Tree:
         The tree ignores a middle press and gives the engine a left one alone (measured on #328
         with 26.8.3.1), which returns at once for a click count above 1 or with Alt (measured on
         #294 with 26.8.2.2). A press left of the rows' hit area, or below the rows with a modifier
-        or the right button, changes nothing, and a plain one below them deselects every row.
+        or the right button, changes nothing, and a plain one below them deselects every row. VCL
+        keeps the position of a press that begins a click count, wherever it is, for the gesture
+        of a drag from it (`origin`).
         """
+        if clicks == 1:  # A later click of a double click keeps the first one's position.
+            self.origin = (x, line)
         if button not in (LEFT, RIGHT):
             return
         index, nodes = line // self.height + self.start, self._installed()
@@ -1355,12 +1365,21 @@ def bind_drag(owner: Any) -> list[list[str]]:
     return dragged
 
 
-def native_press(owner: Any, row: int) -> None:
-    """A plain press as the tree handles it at once, its listener queued behind the work already
-    posted (`queued_click` without the release, which waits while the button is held)."""
+def drag_gesture(owner: Any) -> Any:
+    """The event of a drag gesture from the latest press: VCL reports that press's position, in
+    the tree's own pixels, as the gesture's origin (`ImplHandleMouseEvent`)."""
+    assert owner.tree.origin is not None, "no press to drag from"
+    x, y = owner.tree.origin
+    return SimpleNamespace(DragOriginX=x, DragOriginY=y)
+
+
+def native_press(owner: Any, row: int, modifiers: int = 0, x: int = LABEL_X) -> None:
+    """A left press as the tree handles it at once, its listener queued behind the work already
+    posted (`queued_click` without the release, which waits while the button is held). `row` may
+    be past the last row, below the rows."""
     line = owner.tree.line(row)
-    owner.tree.press(line)
-    event = SimpleNamespace(Buttons=LEFT, X=LABEL_X, Y=line, Modifiers=0, ClickCount=1)
+    owner.tree.press(line, modifiers, x=x)
+    event = SimpleNamespace(Buttons=LEFT, X=x, Y=line, Modifiers=modifiers, ClickCount=1)
     owner.post(lambda: listen(owner, owner.mouse_pressed, event), "a mouse press")
 
 
@@ -1372,7 +1391,7 @@ def drag(owner: Any, row: int, cancel: bool = False) -> None:
     does."""
     native_press(owner, row)
     owner.run_queue()
-    owner.start_drag(object())
+    owner.start_drag(drag_gesture(owner))
     started = owner._drag is not None
     if started:
         owner.post(owner.end_drag, "ending a drag")

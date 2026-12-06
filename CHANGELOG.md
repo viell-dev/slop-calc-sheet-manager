@@ -27,6 +27,14 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
 - A drag from a picked sheet just after assistive technology changed the selection no longer
   carries the other sheets picked before that change; it does not start, and you drag again
   ([#334](https://github.com/viell-dev/slop-calc-sheet-manager/issues/334)).
+- A drag starts only from a picked sheet. While LibreOffice was busy, a drag begun just after
+  another click, or from the left gutter of a sheet the list had not picked yet, could carry the
+  sheets picked earlier instead of the one you pressed; it now does not start, and you drag again.
+  A drag from below the last sheet, or from a sheet that Ctrl+click has just unpicked, no longer
+  carries the other picked sheets. If the sheets move under the pointer after you press and before
+  you drag, as when you turn the mouse wheel with the button held, the drag starts only if the
+  sheet now at the point you pressed is picked too; release and drag again
+  ([#335](https://github.com/viell-dev/slop-calc-sheet-manager/issues/335)).
 
 ## 0.1.0 - 2026-12-03
 
