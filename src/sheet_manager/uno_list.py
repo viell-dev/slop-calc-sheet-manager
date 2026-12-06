@@ -368,9 +368,9 @@ clearing write, overwrites an assistive change made after the press. The listene
 press. A command run before the input's write, or while a press is held after it, acts on the
 input's picks. A press or plain release listener that picks nothing still reads the count, so a
 later key write shows the key's picks over a change counted before that listener. A write of no
-picks, as after Ctrl+Space unpicks the last pick, clears a newer change with no notice. The write
-overwrites a change counted between a held click's native release and its listener. A Shift press's
-share can cover a later change that fits within it.
+picks, as after Ctrl+Space unpicks the last pick, clears a newer change with no notice. A change
+counted between a held click's native release and its listener can also be overwritten. A Shift
+press's share can cover a later change that fits within it.
 
 Pointer input. A left press picks at once and keeps the pressed sheet's handle. A plain press
 on a picked row keeps the other picks, so that they can be dragged together, unless toggles are
