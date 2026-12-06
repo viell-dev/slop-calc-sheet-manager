@@ -80,7 +80,7 @@ def included_locales(root: Path, *, preview: bool) -> list[str]:
         dict[str, str | None],
         json.loads((root / "locale/reviewed.json").read_text(encoding="utf-8")),
     )
-    locales = []
+    locales: list[str] = []
     for locale, approval in sorted(approvals.items()):
         if not re.fullmatch(r"[a-z]{2,3}(?:-[a-z0-9]+)*", locale) or locale.split("-")[0] == "en":
             raise ValueError(f"Invalid translation locale: {locale}")

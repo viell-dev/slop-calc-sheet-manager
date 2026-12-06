@@ -18,7 +18,7 @@ from tools.catalogues import HELP_TOPIC, compile_mo, read_po, review_digest
 
 
 def messages_in_source() -> set[str]:
-    messages = set()
+    messages: set[str] = set()
     for path in (ROOT / "src/sheet_manager").glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -32,7 +32,7 @@ def messages_in_source() -> set[str]:
     return messages
 
 
-def fields(text: str) -> Counter[tuple[str, str, str | None]]:
+def fields(text: str) -> Counter[tuple[str, str | None, str | None]]:
     return Counter(
         (name, spec, conversion)
         for _, name, spec, conversion in Formatter().parse(text)
@@ -68,7 +68,7 @@ def test_rename_dialog_mnemonics_are_distinct() -> None:
     )
     for path in (ROOT / "locale").glob("*.po"):
         catalogue = read_po(path)
-        keys = []
+        keys: list[str] = []
         for label in labels:
             markers = re.findall(r"~([^~])", catalogue[label] or label)
             assert len(markers) <= 1

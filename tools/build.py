@@ -110,7 +110,7 @@ def build(output: Path, root: Path = ROOT, *, translation_preview: bool = False)
         name: (root / "extension" / name).read_text(encoding="utf-8").encode()
         for name in EXTENSION_FILES
     }
-    catalogues = {}
+    catalogues: dict[str, dict[str, str]] = {}
     for locale in included_locales(root, preview=translation_preview):
         messages = read_po(root / f"locale/{locale}.po")
         catalogues[locale] = messages

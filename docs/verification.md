@@ -120,8 +120,8 @@ documented in [RELEASING.md](https://github.com/viell-dev/slop-calc-sheet-manage
 
 `tests/unit/test_i18n.py` checks catalogue coverage for literal UI messages and metadata labels,
 format fields and rename-dialog mnemonics. It loads the packaged MO through gettext and checks
-regional, language and English fallback. It also checks that a preview is reproducible and that
-the default build excludes the locale's entire payload until approval matches the text.
+regional, language and English fallback. It also checks that a preview is reproducible and that the
+default build excludes the locale's entire payload until approval matches the text.
 
 The unit checks cover package contents and do not measure clipping, translation quality, or native
 Help lookup in Swedish. Check the installed preview in a painted LibreOffice session with the
