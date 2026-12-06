@@ -107,9 +107,8 @@ def refresh(owner: Any) -> None:
     "start,keys,end,shown",
     [
         pytest.param("Alfa", [DOWN] * 4, "Golf", ["Alfa", "Echo", "Foxtrot", "Golf"], id="down"),
-        # The ranges from Alfa and from Foxtrot both add three rows. Before #352 the list added
-        # Bravo to
-        # Delta, which the tree never showed.
+        # Both ranges add three rows. Before #313 the list added Bravo to Delta, which the
+        # tree never showed.
         pytest.param(
             "Alfa", [DOWN] * 5, "Delta", ["Alfa", "Delta", "Echo", "Foxtrot"], id="same-size"
         ),

@@ -1101,8 +1101,8 @@ def test_a_key_between_a_write_and_a_ctrl_clicks_listener_takes_nothing_for_its_
     one change, and End picks Hotel alone again, which changes no pick and so holds nothing, but
     accounts for the changes so far. The Ctrl+click's listener no longer finds the write the last
     accounting point, so it does not take the overwritten change for its own: it is refused, and
-    tells, with the notice. Taking it would have toggled Hotel off silently, before #294,
-    though the user's last input, End, picked Hotel (#310's second review, K2d)."""
+    tells, with the notice. Before #294 the list toggled Hotel off silently, though the user's
+    last input, End, picked Hotel (#310's second review, K2d)."""
     owner = picked("Hotel")
     queued_click(owner, row("Hotel"))
     owner.queue.insert(0, (owner._show_selection, "showing the selection"))

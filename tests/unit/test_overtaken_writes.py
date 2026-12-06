@@ -233,8 +233,8 @@ def test_a_ctrl_keys_write_goes_ahead_when_the_newer_change_leaves_the_picks_sho
 def test_a_key_after_an_overtaken_keys_write_moves_from_the_lists_cursor() -> None:
     """Down from Alfa, and Echo selected alone through accessibility before its write: the write
     is overtaken and shows no cursor, so the tree's cursor stays on Alfa while the list's is on
-    Bravo. The next Down moves from Bravo and picks Charlie, with
-    no notice (a limit: the tree never showed the cursor on Bravo)."""
+    Bravo. The next Down moves from Bravo and picks Charlie with no notice, even though the
+    tree never showed the cursor on Bravo."""
     owner = fresh()
     click(owner, row("Alfa"))
     owner.tree_key(DOWN, 0)
@@ -832,7 +832,7 @@ def test_a_click_on_a_waiting_row_released_over_another_row_takes_no_row_of_its_
     """The second form: Alfa picked; Charlie selected alone through accessibility; a press on
     Charlie, which changes nothing; Echo added before the press's listener; released over Bravo,
     which the native release selects. The intake took Bravo alone, which nobody picked. Before #307,
-    the list moves Charlie. The picks go, with the notice."""
+    the list moved Charlie. The picks now go with the notice."""
     owner = fresh()
     click(owner, row("Alfa"))
     notices = len(owner.notices)
@@ -974,7 +974,7 @@ def test_a_shift_click_before_keys_write_that_ranges_from_another_cursor_is_refu
     Shift+click on Golf before the keys' write, which the tree ranges from its cursor, still on
     Alfa. Its change goes beyond the Shift press's share, so the list does not take the tree's
     range from Alfa, a row the keys left. The picks go with the notice. Before #307 the list
-    picked Delta to Golf, and #326 decides to refuse this order with the range hold."""
+    picked Delta to Golf. The range hold in #326 also refuses this order."""
     owner = fresh()
     click(owner, row("Alfa"))
     notices = len(owner.notices)

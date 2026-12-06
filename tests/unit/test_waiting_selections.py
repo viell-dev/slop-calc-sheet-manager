@@ -528,8 +528,8 @@ def test_a_ctrl_click_after_a_ctrl_cursor_key_on_a_deferred_selection_picks_noth
 def test_a_ctrl_key_between_a_ctrl_clicks_toggle_and_its_listener_picks_nothing(code: int) -> None:
     """The cost of holding those keys: Bravo picked, a Ctrl+click adds Delta natively, the tab
     sample defers the intake before the click's listener, as #85 recorded, and Ctrl+Space or
-    Ctrl+Down is typed before that listener runs. Before #291, Ctrl+Down in this sequence left
-    Bravo and Delta picked, as the user saw them. The key cannot tell the click's toggle from an
+    Ctrl+Down is typed before that listener runs. If accepted, Ctrl+Down would leave Bravo and
+    Delta picked, as the user saw them. The key cannot tell the click's toggle from an
     accessibility selection, so it drops the picks with the notice and holds the click's
     listener. The user selects again."""
     owner = sheet_list(Book(list(NAMES)))
@@ -752,7 +752,7 @@ def in_flight() -> list[Any]:
     """Ctrl+clicks in flight: each start, click sequence and place of the tab sample among the
     clicks, leaving out an accessibility selection that the clicks before the sample undo, so
     that the sample finds the tree showing exactly the picks, none: no intake has then read
-    that selection, which follows #294's rules for changes before intake."""
+    that selection. These cases exercise #294's rules for changes before intake."""
     starts: list[tuple[str, list[str], list[str]]] = [
         ("nothing picked", [], []),
         ("Bravo picked", ["Bravo"], []),
