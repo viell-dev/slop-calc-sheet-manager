@@ -380,7 +380,7 @@ msgstr "Det gick inte att byta namn på bladen. Inget blad bytte namn."
 
 #. uno_rename_dialog
 msgid "~Find:"
-msgstr "~Sök efter:"
+msgstr "Sö~k efter:"
 
 #. uno_rename_dialog
 msgid "Text to find in the new names."
@@ -388,7 +388,7 @@ msgstr "Text att söka efter i de nya namnen."
 
 #. uno_rename_dialog
 msgid "Re~place with:"
-msgstr "~Ersätt med:"
+msgstr "Ersä~tt med:"
 
 #. uno_rename_dialog
 msgid "Text that replaces it. Leave it empty to remove the text."
@@ -416,7 +416,7 @@ msgstr "Det nya namnet på det markerade bladet."
 
 #. uno_rename_dialog
 msgid "R~eset All"
-msgstr "Å~terställ alla"
+msgstr "Återstä~ll alla"
 
 #. uno_rename_dialog
 msgid "Put back every sheet's current name."

@@ -175,9 +175,10 @@ Follow [RELEASING.md](RELEASING.md#prepare-and-dry-run) for release readiness an
 
 Use literal English arguments to `tr()`. Add each new or changed message to every
 `locale/<language>.po` catalogue. An empty `msgstr` deliberately uses English. Keep Python format
-fields intact and use distinct LibreOffice `~` access keys within each dialog. The builder reads
-singular UTF-8 PO entries separated by blank lines, with no contexts or fuzzy flags. Preserve each
-entry's comment identifying where its message appears.
+fields intact. LibreOffice `~` access keys must stay distinct within each dialog, including when
+some labels fall back to English. The builder reads singular UTF-8 PO entries separated by blank
+lines, with no contexts or fuzzy flags. Preserve each entry's comment identifying where its message
+appears.
 
 For a new language, add its BCP 47 tag to `locale/reviewed.json` with an empty object. Use
 conventional tag casing in the catalogue and metadata paths, such as `sv`, `pt-BR` or `zh-Hant`.

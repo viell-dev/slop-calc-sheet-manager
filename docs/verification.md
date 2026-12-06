@@ -118,11 +118,11 @@ documented in [RELEASING.md](https://github.com/viell-dev/slop-calc-sheet-manage
 
 ## Interface language
 
-`tests/unit/test_i18n.py` checks literal catalogue coverage, format fields, rename-dialog mnemonics,
-and regional, language and English fallback. It also checks reproducible preview packaging and
-per-message and per-file release approval, including English fallback after edits.
-`tests/unit/test_github_release.py` checks included languages and pending counts in the dry-run plan
-and the accompanying release notes.
+`tests/unit/test_i18n.py` checks literal catalogue coverage, format fields, and regional, language
+and English fallback. It also checks that rename-dialog access keys stay distinct with any mix of
+localized and English labels, that the preview is reproducible, and that release approvals apply per
+message and per file. `tests/unit/test_github_release.py` checks included languages and pending
+counts in the dry-run plan and the accompanying release notes.
 
 The headless `test_localization` suite checks the effective LibreOffice language and opens the
 installed panel without a locale-selection error. A painted session with the language pack checks

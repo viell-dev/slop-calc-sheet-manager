@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
 from gettext import GNUTranslations
+from itertools import combinations
 from pathlib import Path
 from string import Formatter
 
@@ -58,16 +59,46 @@ def test_registered_catalogues_cover_literal_messages_and_keep_format_fields() -
             assert fields(catalogue[source] or source) == fields(source), (path, source)
 
 
-def test_rename_dialog_mnemonics_are_distinct() -> None:
+def test_rename_dialog_mnemonics_are_distinct_with_fallback() -> None:
+    dialog = ROOT / "src/sheet_manager/uno_rename_dialog.py"
+    labels: dict[str, tuple[str, bool]] = {}
+    for node in ast.walk(ast.parse(dialog.read_text(encoding="utf-8"))):
+        if not (
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "add"
+        ):
+            continue
+        for keyword in node.keywords:
+            if keyword.arg != "Label":
+                continue
+            name, label = node.args[1], keyword.value
+            assert isinstance(name, ast.Constant) and isinstance(name.value, str)
+            translated = isinstance(label, ast.Call)
+            if isinstance(label, ast.Call):
+                assert isinstance(label.func, ast.Name) and label.func.id == "tr"
+                label = label.args[0]
+            assert isinstance(label, ast.Constant) and isinstance(label.value, str)
+            labels[name.value] = label.value, translated
+
+    def markers(label: str) -> tuple[str, ...]:
+        return tuple(key.casefold() for key in re.findall(r"~~|~([^~])", label) if key)
+
+    assert any(markers(source) for source, _ in labels.values()), dialog
     for path in (ROOT / "locale").glob("*.po"):
         catalogue = read_po(path)
-        keys: list[str] = []
-        for source, translation in catalogue.items():
-            source_markers = re.findall(r"~([^~])", source)
-            markers = re.findall(r"~([^~])", translation or source)
-            assert len(markers) == len(source_markers), (path, source)
-            keys.extend(key.casefold() for key in markers)
-        assert len(keys) == len(set(keys)), (path, keys)
+        keys: dict[str, set[str]] = {}
+        for name, (source, translated) in labels.items():
+            english = markers(source)
+            localized = markers((catalogue[source] or source) if translated else source)
+            assert len(localized) == len(english) <= 1, (path, name, source)
+            keys[name] = set(english + localized)
+
+        # Any two controls may independently be reviewed or fall back to English.
+        collisions = [
+            (first, second, first_keys & second_keys)
+            for (first, first_keys), (second, second_keys) in combinations(keys.items(), 2)
+            if first_keys & second_keys
+        ]
+        assert not collisions, (path, collisions)
 
 
 def test_gettext_prefers_region_then_language_then_english(
