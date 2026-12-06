@@ -126,7 +126,7 @@ def test_a_drag_before_its_press_listener_leaves_no_write_waiting(ended: str) ->
     listener, whose native calls can run queued work: the tree's cursor stayed on Bravo. A
     Ctrl+Shift press on Foxtrot then ranged from Bravo in the tree and from Delta in the list, and
     the press was refused and dropped the picks. Since a drag has taken the press, its write is
-    made at once, as on `main`."""
+    made at once."""
     owner = sheet_list(Book(list(NAMES)))
     dragged = bind_drag(owner)
     click(owner, row("Delta"))

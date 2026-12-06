@@ -151,7 +151,7 @@ def test_a_sample_that_finds_the_picks_shown_leaves_a_queued_click_its_own_chang
     through accessibility, the tab sample finds the tree showing exactly the picks, none, and
     Charlie is then added through accessibility, all before the click's listener. Had the sample
     accounted for the click's change, the listener would have taken Charlie's for its own and
-    toggled Bravo on, and Move to Top moved the sheet the user had cleared, as `main` does. The
+    toggled Bravo on, and Move to Top moved the sheet the user had cleared. The
     sample accounts for nothing, so the listener picks nothing."""
     owner = fresh()
     queued_click(owner, row("Bravo"))
@@ -368,7 +368,8 @@ def test_a_ctrl_shift_click_after_a_refresh_showed_a_waiting_selection_again_is_
     """Nor does a Ctrl+Shift press: Foxtrot added through accessibility, and a Ctrl+Shift+click
     on Delta adds Bravo to Delta in the tree and in the picks alike, while the tree also showed
     Foxtrot, and VCL runs the listener ahead of the deferred intake. The range's rows are not
-    all that the list has not taken, so the press is refused; `main` picked Alfa to Delta, its
+    all that the list has not taken, so the press is refused. Before #294 the list picked Alfa to
+    Delta, its
     write cleared Foxtrot, and the intake, finding the press since it looked, took nothing."""
     owner = shown_again("Foxtrot")
     queued_click(owner, row("Delta"), MOD1 | SHIFT)
@@ -382,7 +383,8 @@ def test_a_ctrl_shift_click_after_a_refresh_showed_a_waiting_selection_again_is_
 #
 # The count does not say whose a change was. When the list takes or overwrites the tree between a
 # press's native change and its listener, the press's own change is accounted for, and a change
-# counted later looks like the press's own. These pass on `main` too; without the record's rules
+# counted later looks like the press's own. Before #294 these inputs produced the same picks.
+# Without the record's rules
 # the listener toggled its row again.
 
 
@@ -440,10 +442,10 @@ def ranged_to_charlie() -> Any:
     return owner
 
 
-def test_a_ctrl_click_on_an_unselected_row_in_add_mode_toggles_as_before() -> None:
+def test_a_ctrl_click_on_an_unselected_row_in_add_mode_picks_it() -> None:
     """After the Ctrl+Shift+click, a Ctrl+click on Echo only moves the tree's cursor: in add mode
     the engine selects nothing. The listener expected one change and refused, dropping every
-    pick; it now expects none and adds Echo, as on `main`. A Ctrl+click on a selected row still
+    pick; it now expects none and adds Echo. A Ctrl+click on a selected row still
     deselects it natively, and is still the press's own change."""
     owner = ranged_to_charlie()
     notified = owner.tree.notified
@@ -461,7 +463,7 @@ def test_a_plain_press_below_the_rows_leaves_add_mode() -> None:
     """After the Ctrl+Shift+click, a plain press below the rows deselects every row without the
     selection engine (`SvImpLBox::MouseButtonDown`), so add mode stays; the press's write shows
     the picks again. A Ctrl+click on the unselected Echo then changes nothing natively, and its
-    listener adds Echo, as on `main`."""
+    listener adds Echo."""
     owner = ranged_to_charlie()
     owner.tree.selected = []
     below = SimpleNamespace(
@@ -545,7 +547,7 @@ def test_ctrl_space_before_the_write_of_an_add_mode_ctrl_click_picks_nothing() -
 def test_a_triple_ctrl_click_toggles_its_row_three_times() -> None:
     """Alfa, Bravo and Charlie picked; three quick Ctrl+clicks on Echo. The engine changes the
     selection only at a click count of 1, and each listener runs before the next press, as at
-    normal speed: Echo on, off and on, as on `main`. The third listener expected one change and
+    normal speed: Echo on, off and on. The third listener expected one change and
     dropped every pick."""
     owner = picked("Alfa", "Bravo", "Charlie")
     for clicks in (1, 2, 3):
@@ -555,9 +557,9 @@ def test_a_triple_ctrl_click_toggles_its_row_three_times() -> None:
     assert move_to_top(owner) == ["Alfa", "Bravo", "Charlie", "Echo"]
 
 
-def test_a_ctrl_alt_click_toggles_its_row_as_before() -> None:
+def test_a_ctrl_alt_click_toggles_its_row() -> None:
     """With Alt, the engine returns at once and changes nothing; the listener, which ignores
-    Alt, toggles the row as on `main`."""
+    Alt, toggles the row."""
     owner = picked("Alfa")
     queued_click(owner, row("Charlie"), MOD1 | MOD2)
     assert owner.tree.shown() == ["Alfa"]
@@ -586,7 +588,7 @@ def test_changes_that_cancel_out_are_accounted_for_by_two_quiet_samples() -> Non
     shows the picks, but the two changes stayed unaccounted until the next input, however long
     after, which was refused: a Ctrl+click on Delta dropped every pick. Two tab samples in a row
     that find the tree showing the picks, with nothing counted and no input between them,
-    account for them, so the Ctrl+click adds Delta, as on `main`."""
+    account for them, so the Ctrl+click adds Delta."""
     owner = picked("Alfa", "Bravo")
     cancelled_out(owner, "Bravo")
     assert unaccounted(owner) == 2 and owner.tree.shown() == picks(owner)
@@ -629,7 +631,7 @@ def test_a_refresh_and_a_tab_sample_do_not_account_for_a_queued_clicks_change() 
     them, and Charlie is then selected through accessibility. Only the timer's ticks come in an
     order that every listener queued before one has run by the next, so the two intakes account
     for nothing, and the listener picks nothing. Had they accounted, it would have picked Bravo,
-    which the user cleared, as `main` does (#310's second review, Q1)."""
+    which the user cleared (#310's second review, Q1)."""
     owner = fresh()
     queued_click(owner, row("Bravo"))
     owner.tree.assistive_clear()
@@ -677,7 +679,7 @@ def test_a_rebuild_without_picks_accounts_for_the_changes_before_its_model() -> 
     """Nothing picked; Echo selected and deselected through accessibility, and another view
     renames Hotel, so the refresh installs a new model, which shows nothing selected, exactly the
     picks. The rebuild's clear of the tree then fails, so its write accounts for nothing. A
-    Ctrl+click on Delta after it adds Delta, as on `main`: the model replaced what the changes
+    Ctrl+click on Delta after it adds Delta: the model replaced what the changes
     counted before it changed."""
     owner = fresh()
     owner.tree.assistive_only("Echo")
@@ -700,7 +702,7 @@ def test_a_settled_record_accounts_for_the_changes_before_the_intake() -> None:
     so the record is unknown though the tree shows the picks; Golf is then selected and
     deselected through accessibility. The intake settles the record from the tree, which shows
     the picks, and that accounts for the changes counted before it read the tree, so a Ctrl+click
-    on Echo adds Echo, as on `main`."""
+    on Echo adds Echo."""
     owner = picked("Alfa")
     owner.faults.fail("addSelection done")
     queued_click(owner, row("Charlie"))
@@ -718,7 +720,7 @@ def test_a_settled_record_accounts_for_the_changes_before_the_intake() -> None:
 
 def test_ctrl_space_typed_after_ctrl_a_over_an_assistive_selection_acts() -> None:
     """Alfa picked and Echo selected alone through accessibility; Ctrl+A picks every row, and
-    Ctrl+Space, typed before Ctrl+A's write, takes the cursor's row out again, as on `main`:
+    Ctrl+Space, typed before Ctrl+A's write, takes the cursor's row out again:
     Ctrl+A set the whole selection, which its write shows over those changes."""
     owner = picked("Alfa")
     owner.tree.assistive_only("Echo")
@@ -730,8 +732,7 @@ def test_ctrl_space_typed_after_ctrl_a_over_an_assistive_selection_acts() -> Non
 
 def test_a_type_ahead_write_accounts_for_the_changes_it_replaced() -> None:
     """Alfa picked and Golf added through accessibility; a type-ahead to Echo picks Echo alone,
-    and its write shows only Echo. A Ctrl+click on Charlie after it adds Charlie, as on
-    `main`."""
+    and its write shows only Echo. A Ctrl+click on Charlie after it adds Charlie."""
     owner = picked("Alfa")
     owner.tree.assistive_select("Golf")
     owner.type_ahead("e")
@@ -742,10 +743,10 @@ def test_a_type_ahead_write_accounts_for_the_changes_it_replaced() -> None:
     assert picks(owner) == ["Charlie", "Echo"] and move_to_top(owner) == ["Charlie", "Echo"]
 
 
-# Controls: the same results as on `main`.
+# Controls: ordinary clicks and ranges still work with accounting.
 
 
-def test_ctrl_clicks_toggle_as_before() -> None:
+def test_ctrl_clicks_toggle_their_rows() -> None:
     owner = picked("Bravo", "Delta")
     queued_click(owner, row("Bravo"))
     owner.run_queue()
@@ -799,7 +800,7 @@ def test_a_ctrl_click_in_the_gutter_over_an_assistive_selection_is_refused() -> 
     assert picks(owner) == [] == owner.tree.shown() and move_to_top(owner) is None
 
 
-def test_a_ctrl_shift_click_adds_its_range_as_before() -> None:
+def test_a_ctrl_shift_click_adds_its_range() -> None:
     """Bravo picked; a Ctrl+Shift+click on Echo adds Charlie to Echo, three rows in both the tree
     and the picks."""
     owner = picked("Bravo")
@@ -821,10 +822,10 @@ def test_a_ctrl_shift_range_over_an_assistively_selected_row_is_added() -> None:
     assert move_to_top(owner) == ["Alfa", "Bravo", "Charlie", "Delta"]
 
 
-def test_a_ctrl_double_click_toggles_twice_as_before() -> None:
+def test_a_ctrl_double_click_toggles_its_row_twice() -> None:
     """Alfa picked; a Ctrl+double-click on Charlie. The tree toggles Charlie at the first press
     and takes its double-click path at the second, which changes nothing; the listeners toggle
-    Charlie twice, so the picks keep Alfa alone, as on `main`, and the write shows them."""
+    Charlie twice, so the picks keep Alfa alone, and the write shows them."""
     owner = picked("Alfa")
     queued_click(owner, row("Charlie"))
     queued_click(owner, row("Charlie"), clicks=2)
@@ -869,7 +870,7 @@ def test_an_assistive_selection_taken_before_a_ctrl_click_is_toggled_against() -
 
 
 def test_a_plain_click_after_an_assistive_selection_picks_its_row() -> None:
-    """A plain press replaces the selection natively and in the picks, as on `main`."""
+    """A plain press replaces the selection natively and in the picks."""
     owner = picked("Alfa")
     owner.tree.assistive_only("Echo")
     queued_click(owner, row("Golf"), 0)
@@ -883,7 +884,7 @@ def test_a_plain_click_after_an_assistive_selection_picks_its_row() -> None:
 def test_keys_that_set_the_selection_let_keys_typed_ahead_act() -> None:
     """Alfa picked, Echo selected alone through accessibility, then Down and Ctrl+Down before the
     write: Down sets the picks to Bravo, which its write shows over Echo, so Ctrl+Down moves the
-    cursor and keeps Bravo, as on `main`."""
+    cursor and keeps Bravo."""
     owner = picked("Alfa")
     owner.tree.assistive_only("Echo")
     owner.tree_key(DOWN, 0)
@@ -934,11 +935,11 @@ def test_a_change_another_thread_makes_during_a_write_is_counted() -> None:
 # A write of the list's between a Ctrl press and its listener (#44).
 
 
-def test_a_write_between_a_ctrl_click_and_its_listener_toggles_as_before() -> None:
+def test_a_ctrl_click_toggles_after_a_write_overwrites_just_its_change() -> None:
     """Alfa and Bravo picked; a Ctrl+click deselects Bravo, and the list's coalesced write runs
     before its listener, which shows Bravo again. The listener found nothing of its own left and
     picked nothing; the write overwrote that one change and nothing was counted since, so the
-    listener takes it for its own and toggles Bravo off, as on `main`."""
+    listener takes it for its own and toggles Bravo off."""
     owner = picked("Alfa", "Bravo")
     queued_click(owner, row("Bravo"))
     owner.queue.insert(0, (owner._show_selection, "showing the selection"))
@@ -947,12 +948,12 @@ def test_a_write_between_a_ctrl_click_and_its_listener_toggles_as_before() -> No
     assert move_to_top(owner) == ["Alfa"]
 
 
-def test_a_ctrl_click_after_a_plain_click_whose_listener_ran_first_toggles_as_before() -> None:
+def test_a_ctrl_click_toggles_after_a_plain_clicks_write_erases_its_change() -> None:
     """#44's integration sequence as VCL ran it with 26.8.2.2, headless: Delta picked; a double
     click on Bravo, whose first press's listener VCL ran at once, then a Ctrl+click on Delta,
     handled before that listener's write, which then ran before the other listeners. The write
-    overwrote the Ctrl+click's change alone, so the Ctrl+click's listener toggles Delta, as on
-    `main`; it found nothing of its own left and picked nothing."""
+    overwrote the Ctrl+click's change alone, so the Ctrl+click's listener toggles Delta. Without
+    the record of that overwrite, it would find nothing of its own left and pick nothing."""
     owner = picked("Delta")
 
     def activate(*_: object) -> None:
@@ -974,7 +975,7 @@ def test_a_ctrl_click_after_a_plain_click_whose_listener_ran_first_toggles_as_be
 def test_two_quick_ctrl_clicks_toggle_both_when_the_first_write_lands_between() -> None:
     """Alfa picked; a Ctrl+click on Charlie, whose press's listener runs at once, and a Ctrl+click
     on Echo handled before Charlie's write, which shows the picks over Echo's change: both are
-    picked, as on `main`."""
+    picked."""
     owner = picked("Alfa")
     queued_click(owner, row("Charlie"))
     work, _ = owner.queue.pop(0)
@@ -988,7 +989,7 @@ def test_two_quick_ctrl_clicks_toggle_both_when_the_first_write_lands_between() 
 def test_a_take_between_a_ctrl_click_and_its_listener_still_refuses() -> None:
     """Alfa and Bravo picked; a Ctrl+click deselects Bravo, and the list takes the tree's
     selection before the listener runs, as a command's intake does. The take includes the
-    toggle, and toggling again would pick Bravo, which the user deselected, as on `main`: the
+    toggle, and toggling again would pick Bravo, which the user deselected: the
     listener picks nothing."""
     owner = picked("Alfa", "Bravo")
     queued_click(owner, row("Bravo"))
@@ -1100,8 +1101,8 @@ def test_a_key_between_a_write_and_a_ctrl_clicks_listener_takes_nothing_for_its_
     one change, and End picks Hotel alone again, which changes no pick and so holds nothing, but
     accounts for the changes so far. The Ctrl+click's listener no longer finds the write the last
     accounting point, so it does not take the overwritten change for its own: it is refused, and
-    tells, with the notice. Taking it would have toggled Hotel off silently, as `main` does,
-    though the user's last input, End, picked Hotel (#310's second review, K2d)."""
+    tells, with the notice. Before #294 the list toggled Hotel off silently, though the user's
+    last input, End, picked Hotel (#310's second review, K2d)."""
     owner = picked("Hotel")
     queued_click(owner, row("Hotel"))
     owner.queue.insert(0, (owner._show_selection, "showing the selection"))
@@ -1118,7 +1119,7 @@ def test_a_key_between_a_write_and_a_ctrl_clicks_listener_takes_nothing_for_its_
 def test_a_write_that_also_overwrote_an_assistive_change_still_refuses() -> None:
     """The write between the Ctrl+click and its listener also overwrote Golf, selected through
     accessibility after the click: two changes, not the press's own alone, so the listener picks
-    nothing. `main` toggles Bravo off over the selection the user made last."""
+    nothing. Before #294 the list toggled Bravo off over the user's latest selection."""
     owner = picked("Alfa", "Bravo")
     queued_click(owner, row("Bravo"))
     owner.tree.assistive_select("Golf")
@@ -1130,12 +1131,12 @@ def test_a_write_that_also_overwrote_an_assistive_change_still_refuses() -> None
 # A plain press's own share (#44).
 
 
-def test_a_ctrl_click_queued_behind_a_plain_click_toggles_as_before() -> None:
+def test_a_ctrl_click_queued_behind_a_plain_click_toggles_its_row() -> None:
     """Alfa picked; a plain click on Charlie and a Ctrl+click on Echo are both handled natively
     before the first listener runs, as when the user clicks ahead while LibreOffice is busy. The
     plain press deselected Alfa and selected Charlie, as the record says the tree showed Alfa;
     its listener accounts for exactly those changes, so the Ctrl+click's listener sees its own
-    change alone and picks Charlie and Echo, as on `main` (#44, #310's review)."""
+    change alone and picks Charlie and Echo (#44, #310's review)."""
     owner = picked("Alfa")
     queued_click(owner, row("Charlie"), 0)
     queued_click(owner, row("Echo"))
@@ -1144,12 +1145,12 @@ def test_a_ctrl_click_queued_behind_a_plain_click_toggles_as_before() -> None:
     assert move_to_top(owner) == ["Charlie", "Echo"]
 
 
-def test_a_ctrl_click_queued_behind_a_plain_click_after_quiet_ticks_toggles_as_before() -> None:
+def test_a_ctrl_click_queued_behind_a_plain_click_after_quiet_ticks_toggles_its_row() -> None:
     """Alfa and Bravo picked; Bravo deselected and selected again through accessibility, and two
     quiet ticks account for that, the tree showing the picks then. A plain click on Echo and a
     Ctrl+click on Golf are both handled natively before the first listener runs. The plain
     press's share is counted from the ticks, when the tree last showed the picks, so the
-    Ctrl+click's listener sees its own change alone and picks Echo and Golf, as on `main`."""
+    Ctrl+click's listener sees its own change alone and picks Echo and Golf."""
     owner = picked("Alfa", "Bravo")
     cancelled_out(owner, "Bravo")
     for _ in range(2):
@@ -1163,13 +1164,13 @@ def test_a_ctrl_click_queued_behind_a_plain_click_after_quiet_ticks_toggles_as_b
     assert move_to_top(owner) == ["Echo", "Golf"]
 
 
-def test_a_plain_press_share_after_a_waiting_change_is_shown_again_toggles_as_before() -> None:
+def test_a_plain_press_share_after_showing_a_waiting_change_leaves_the_ctrl_toggle() -> None:
     """Alfa picked and deselected through accessibility; a plain click on Echo and a Ctrl+click on
     Hotel are handled natively; a recolour's refresh, queued before them, runs ahead of their
     listeners, rebuilds the rows and shows the tree's selection again with the counts from before
     it (`_show_native`), `_shown_at` included. The plain press's share is counted from when the
     tree last showed Alfa, before the accessibility change, which the press superseded, so the
-    Ctrl+click's listener sees its own change alone and picks Echo and Hotel, as on `main`."""
+    Ctrl+click's listener sees its own change alone and picks Echo and Hotel."""
     owner = picked("Alfa")
     owner.tree.assistive_clear()
     owner.book.sheet("Golf").color = 0x993366
@@ -1214,7 +1215,7 @@ def test_a_write_that_lands_before_a_plain_press_listener_lets_its_share_cover_m
     """A known limit (#310's second review, P1). The write that landed between the plain press and
     its listener overwrote the press's own change and moved `_shown_at` past the press, so the
     plain share, counted from that write, covers Golf's change, and the Ctrl+click's listener takes
-    it for its own: Charlie and Echo are picked, as on `main`, though the tree showed Echo and Golf.
+    it for its own: Charlie and Echo are picked, though the tree showed Echo and Golf.
     The list cannot tell that write from one before the press, as after a click on a selected row;
     skipping the share after such writes refused #44's real-input sequence on gtk3. The Ctrl+click
     then claims every change counted, so its write shows the picks too (#307)."""
@@ -1225,8 +1226,8 @@ def test_a_write_that_lands_before_a_plain_press_listener_lets_its_share_cover_m
 
 def test_a_ctrl_click_after_such_a_plain_click_is_refused() -> None:
     """A known limit too (P1b): without the accessibility selection, the share covers the
-    Ctrl+click's own change, so its listener finds nothing of its own and picks nothing, where
-    `main` picks Charlie and Echo."""
+    Ctrl+click's own change, so its listener finds nothing of its own and picks nothing. Before
+    #294 the list picked Charlie and Echo."""
     owner = picked("Alfa")
     plain_click_after_a_write_landed(owner, foreign=False)
     assert picks(owner) == [] and move_to_top(owner) is None

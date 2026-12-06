@@ -10,7 +10,7 @@ then reads the tree, and if the tree does not show exactly the picks, it writes 
 input since the tree last showed the record left it showing what the list read, the intake,
 posted behind the listeners already queued, takes whatever the tree shows, also the record
 itself. A press handled natively after the input changes the tree too; its listener, still
-queued, acts on its own change, as on `main`. After any other input, such as a refused toggle, a
+queued, acts on its own change. After any other input, such as a refused toggle, a
 Ctrl press the tree does not show, or a click released over another row, the record is unknown
 instead, as after a failed write (#257): the picks go, with the selection notice.
 
@@ -206,7 +206,7 @@ def test_a_ctrl_keys_write_does_not_show_the_picks_over_a_newer_assistive_select
 
 def test_an_assistive_change_the_picks_include_replaces_them() -> None:
     """The cost of the rule: Ctrl+A picks every sheet, and Echo is added through accessibility
-    before its write. Showing every sheet would undo nothing the user did, as on `main`, but the
+    before its write. Showing every sheet would undo nothing the user did, but the
     write cannot tell which rows the change selected, only that the tree does not show the picks,
     so the intake takes what the tree shows, Alfa and Echo."""
     owner = fresh()
@@ -233,8 +233,8 @@ def test_a_ctrl_keys_write_goes_ahead_when_the_newer_change_leaves_the_picks_sho
 def test_a_key_after_an_overtaken_keys_write_moves_from_the_lists_cursor() -> None:
     """Down from Alfa, and Echo selected alone through accessibility before its write: the write
     is overtaken and shows no cursor, so the tree's cursor stays on Alfa while the list's is on
-    Bravo. The next Down moves from Bravo and picks Charlie, as the two Downs do on `main`, with
-    no notice (a limit: the tree never showed the cursor on Bravo)."""
+    Bravo. The next Down moves from Bravo and picks Charlie with no notice, even though the
+    tree never showed the cursor on Bravo."""
     owner = fresh()
     click(owner, row("Alfa"))
     owner.tree_key(DOWN, 0)
@@ -343,7 +343,7 @@ def test_a_refused_toggles_native_change_is_not_taken() -> None:
     refused, since the others' changes are counted with its own, and the range's write finds the
     tree showing Foxtrot, which that refused toggle selected natively. Taking the tree would pick
     Foxtrot, which the list's own reading of the double click toggles off; the picks go instead,
-    with the notice, where `main` moves Alfa and Bravo (a cost)."""
+    with the notice, even if Alfa and Bravo were the intended picks."""
     owner = fresh()
     notices = len(owner.notices)
     queued_click(owner, row("Foxtrot"))
@@ -457,7 +457,7 @@ def test_a_plain_press_on_an_unknown_record_claims_nothing() -> None:
 # Controls: input in order, and presses whose listeners follow their own native change.
 
 
-def test_inputs_in_order_act_as_before() -> None:
+def test_inputs_in_order_show_their_picks() -> None:
     """A click, a key and an assistive selection, each after the last has been shown: each one
     acts, and no notice is shown."""
     owner = fresh()
@@ -474,7 +474,7 @@ def test_inputs_in_order_act_as_before() -> None:
 
 def test_a_key_after_an_assistive_selection_acts_on_its_own_picks() -> None:
     """Echo selected through accessibility, then Down before any intake: the key is the newer
-    input, so its write shows Bravo over Echo, as on `main`."""
+    input, so its write shows Bravo over Echo."""
     owner = fresh()
     click(owner, row("Alfa"))
     owner.tree.assistive_only("Echo")
@@ -499,7 +499,7 @@ def test_a_click_after_an_assistive_selection_acts_on_its_own_row() -> None:
 def test_a_click_handled_after_a_key_acts_on_its_row() -> None:
     """Down, then a click on Charlie handled natively before the key's write. The click came
     last: the key's write leaves the tree as the click left it, and the click picks Charlie,
-    with no notice, as on `main`."""
+    with no notice."""
     owner = fresh()
     click(owner, row("Alfa"))
     owner.tree_key(DOWN, 0)
@@ -513,7 +513,7 @@ def test_a_ctrl_click_between_a_plain_click_and_its_write_toggles_its_row() -> N
     """#44's order: VCL runs a plain click's listeners before it handles a Ctrl+click on Echo,
     and the plain click's write comes between the Ctrl+click and its listener. That write leaves
     Echo's toggle in the tree, unaccounted, and the Ctrl+click's listener takes it for its own:
-    Charlie and Echo are picked, as on `main`, with no notice."""
+    Charlie and Echo are picked, with no notice."""
     owner = fresh()
     click(owner, row("Alfa"))
     queued_click(owner, row("Charlie"), 0)
@@ -541,7 +541,7 @@ def test_a_ctrl_double_click_after_a_plain_click_toggles_twice() -> None:
     """A click on Delta and a Ctrl+double-click on Charlie, all handled before the first
     listener. The plain press's listener finds Charlie's toggle beyond its share; Charlie's first
     listener then claims it as its own, and its second toggles Charlie off again, with no native
-    change. The write shows Delta, as on `main`: a mark left after Charlie's claim made the write
+    change. The write shows Delta: a mark left after Charlie's claim made the write
     find the tree showing Charlie and leave it to the intake, which picked Charlie."""
     owner = fresh()
     queued_click(owner, row("Delta"), 0)
@@ -571,7 +571,7 @@ def test_a_ctrl_click_after_a_plain_clicks_write_was_left_and_a_refresh_still_to
     another window's colour change that runs after the double click's write and before the
     Ctrl+click's listener. The write leaves Delta's toggle in the tree; the refresh's intake
     defers it, as the tab sample's does, so the Ctrl+click's listener runs first and toggles
-    Delta: Bravo and Delta are picked, as on `main`. A record left unknown there instead was
+    Delta: Bravo and Delta are picked. A record left unknown there instead was
     settled by the refresh, which dropped Bravo, and the held listener picked nothing."""
     owner = fresh()
     record_activations(owner)
@@ -593,7 +593,7 @@ def test_a_ctrl_click_after_a_plain_clicks_write_was_left_and_a_refresh_still_to
 
 def test_a_ctrl_click_handled_after_a_key_is_still_held() -> None:
     """Down, then a Ctrl+click on Echo handled natively before the key's write: the key's hold
-    refuses the toggle, as on `main`; the write it would have shown is left to the intake."""
+    refuses the toggle; the write it would have shown is left to the intake."""
     owner = fresh()
     click(owner, row("Alfa"))
     notices = len(owner.notices)
@@ -766,8 +766,8 @@ def ctrl_a(owner: Any) -> None:
         pytest.param(
             click_on_charlie, 2, "Echo", only("Alfa"), ["Alfa"], id="click, then Alfa alone"
         ),
-        # The review's fuzz296 seed 3: the head moved every sheet, where `main` refuses, as
-        # it does here.
+        # The review's fuzz296 seed 3 caught a version of #307 that moved every sheet. The
+        # command must refuse.
         pytest.param(ctrl_a, 0, "Delta", clear, [], id="Ctrl+A, then a clear"),
     ],
 )
@@ -831,8 +831,8 @@ def test_a_held_click_released_over_another_row_leaves_no_row_of_its_release_to_
 def test_a_click_on_a_waiting_row_released_over_another_row_takes_no_row_of_its_release() -> None:
     """The second form: Alfa picked; Charlie selected alone through accessibility; a press on
     Charlie, which changes nothing; Echo added before the press's listener; released over Bravo,
-    which the native release selects. The intake took Bravo alone, which nobody picked; `main`
-    moves Charlie. The picks go, with the notice."""
+    which the native release selects. The intake took Bravo alone, which nobody picked. Before #307,
+    the list moved Charlie. The picks now go with the notice."""
     owner = fresh()
     click(owner, row("Alfa"))
     notices = len(owner.notices)
@@ -849,7 +849,7 @@ def test_a_click_on_a_waiting_row_released_over_another_row_takes_no_row_of_its_
 
 def test_a_held_click_released_over_another_row_still_shows_its_pick() -> None:
     """Control: the same held click with no assistive change. The write shows Foxtrot over the
-    row the native release selected, as on `main`."""
+    row the native release selected."""
     owner = fresh()
     click(owner, row("Foxtrot"))
     press(owner, row("Foxtrot"))
@@ -888,7 +888,7 @@ def test_a_quick_click_on_a_pick_released_over_another_row_leaves_no_row_of_its_
     the click kept Alfa, or Bravo and Echo after one that found Bravo scrolled under the pointer,
     though nobody picked Bravo. A plain press that keeps the picks while changes are
     unaccounted is not read as the tree shows it: the picks go, with the notice. Without the
-    assistive change the write shows the picks, as on `main`."""
+    assistive change the write shows the picks."""
     owner = fresh()
     click(owner, row(picked[0]))
     for name in picked[1:]:
@@ -918,8 +918,8 @@ def test_a_row_a_ctrl_double_click_toggled_off_is_not_taken() -> None:
     """Alfa picked; a Ctrl+double-click on Charlie, whose first press selects it natively and
     whose listeners pick it and then unpick it, so the tree still shows it; Echo added through
     accessibility before the write. The intake took Alfa, Charlie and Echo, though the list had
-    toggled Charlie off (F3); `main` moves Alfa. The tree does not show the toggle the list made,
-    so the record is unknown: the picks go, with the notice."""
+    toggled Charlie off (F3). Before #307, Move to Top moved Alfa. The tree does not show the
+    toggle the list made, so the record is unknown and the picks go with the notice."""
     owner = fresh()
     click(owner, row("Alfa"))
     notices = len(owner.notices)
@@ -938,8 +938,8 @@ def test_an_assistive_selection_before_a_double_clicks_listeners_drops_the_picks
     picked; a double click on Charlie, both presses handled natively; Echo selected alone through
     accessibility before their listeners. The second press's listener keeps Charlie while Echo's
     change is unaccounted, which may be a native release the list does not read, so the tree is
-    not taken: the picks go, with the notice, where `main` moves Charlie and the head before the
-    rule took Echo. The double click still activates Charlie."""
+    not taken: the picks go, with the notice. Acting on the click would move Charlie, and taking
+    the assistive selection would move Echo. The double click still activates Charlie."""
     owner = fresh()
     click(owner, row("Alfa"))
     notices = len(owner.notices)
@@ -955,7 +955,7 @@ def test_an_assistive_selection_before_a_double_clicks_listeners_drops_the_picks
 def test_an_assistive_selection_before_a_shift_clicks_listeners_is_not_shown_over() -> None:
     """#307's second row with Shift held: Alfa picked; a Shift+click on Delta, which the tree
     ranges natively from Alfa; Hotel selected alone through accessibility before the listeners.
-    The write showed Alfa to Delta over Hotel, and Move to Top moved them, as on `main`. The
+    The write showed Alfa to Delta over Hotel, and Move to Top moved them. The
     Shift press claims a change for each row of the record and of its range, and finds more,
     which it cannot tell from a longer range of the tree's own: the write leaves the tree as it
     is, and the picks go, with the notice."""
@@ -973,8 +973,8 @@ def test_a_shift_click_before_keys_write_that_ranges_from_another_cursor_is_refu
     """Alfa clicked; Down three times, which put the list's cursor and anchor on Delta; a
     Shift+click on Golf before the keys' write, which the tree ranges from its cursor, still on
     Alfa. Its change goes beyond the Shift press's share, so the list does not take the tree's
-    range from Alfa, a row the keys left: the picks go, with the notice. `main` picks Delta to
-    Golf, and #326 decides to refuse this order with the range hold."""
+    range from Alfa, a row the keys left. The picks go with the notice. Before #307 the list
+    picked Delta to Golf. The range hold in #326 also refuses this order."""
     owner = fresh()
     click(owner, row("Alfa"))
     notices = len(owner.notices)
@@ -990,7 +990,7 @@ def test_a_quick_click_and_shift_click_pick_the_range() -> None:
     """Control: Alfa picked; a click on Charlie and a Shift+click on Foxtrot, both handled
     natively before the first listener. The plain press's listener finds the Shift press's
     change beyond its share, and the Shift press's listener claims it: its write shows Charlie to
-    Foxtrot, as on `main` (F7)."""
+    Foxtrot (F7)."""
     owner = fresh()
     click(owner, row("Alfa"))
     queued_click(owner, row("Charlie"), 0)
@@ -1053,7 +1053,7 @@ def test_a_shift_click_that_overtakes_a_keys_write_is_refused() -> None:
     """A Shift+click handled before Down's write, which the tree ranges from its cursor on Alfa,
     and whose change leaves that write overtaken. Down moved the anchor to Bravo, where the list
     would range from, and holds range presses until a write has shown the cursor (#326): the
-    click's listener refuses its range, and the picks go, with the notice. `main` and #307 alone
+    click's listener refuses its range, and the picks go with the notice. Before #326, the list
     picked Bravo to Delta, a range the tree did not show."""
     owner = fresh()
     click(owner, row("Alfa"))
@@ -1156,7 +1156,7 @@ def test_a_keys_write_after_an_unread_inputs_write_takes_the_newer_selection() -
 def test_a_command_after_a_take_and_a_right_press_moves_the_taken_selection() -> None:
     """Down, Echo selected alone before its write, which leaves the tree as it is, and the intake
     takes Echo. A right press on Echo, and Move to Top before the right press's write: the tree
-    shows the picks, as the take found it, so the command moves Echo, as on `main`. Had the take
+    shows the picks, as the take found it, so the command moves Echo. Had the take
     left the intake taking whatever the tree shows, the right press, whose record may still
     match the picks for its menu, would have made the record unknown, and the command refused."""
     owner = fresh()
@@ -1210,8 +1210,8 @@ def test_a_row_a_refused_ctrl_space_meant_to_toggle_off_is_not_taken() -> None:
     meant to toggle Charlie off, is refused, since the tree shows the click's change, which the
     list has not taken; Echo is added through accessibility. The click's listeners pick Charlie,
     and its write finds Echo too. Taking the tree would pick Charlie, which the user toggled off,
-    as `main`'s write keeps it: the refusal could not read the tree, so the picks go, with the
-    notice (fuzz296 and fuzz294 over this round's removal of that mark)."""
+    the row the write would have kept before #307. The refusal could not read the tree, so the
+    picks go with the notice (fuzz296 and fuzz294 over this round's removal of that mark)."""
     owner = fresh()
     click(owner, row("Alfa"))
     notices = len(owner.notices)
@@ -1320,7 +1320,7 @@ def test_a_held_press_leaves_the_tree_to_no_intake() -> None:
     Charlie handled natively, whose listener runs held and drops the picks; Down before the
     refusal's write; Echo added through accessibility. The held press selected a row of the
     tree as it showed then, which the list does not read, so Down's write does not take the
-    tree: the record is unknown, and Move to Top refuses where `main` moves Bravo."""
+    tree: the record is unknown, and Move to Top refuses."""
     owner = fresh()
     click(owner, row("Alfa"))
     owner._hold_presses((None,) * len(owner.rows))

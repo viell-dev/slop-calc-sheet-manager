@@ -307,7 +307,7 @@ def test_a_refused_release_after_a_second_lost_proof_clears_the_row_it_selected(
     The refresh the release asks for has no pick left to drop and rows that read the same, so it
     writes nothing of its own. When the release's clear fails (#315), the record must not still say
     that the tree shows nothing: the intake took the replacement Bravo, and Move to Top moved a
-    sheet nobody picked, on `main` too."""
+    sheet nobody picked."""
     owner = sheet_list(Book(list(NAMES)))
     click(owner, PRESSED)
     press(owner, PRESSED)
@@ -333,7 +333,7 @@ def test_a_refused_release_whose_two_writes_fail_leaves_the_released_row_to_no_o
     """The one-pick form (#315): Bravo alone is picked and held while it moves, so the release's
     write and the one it queues both select Bravo's row again, writes that kept the record when
     the tree showed that pick. But the native release has selected Charlie's row, and when both
-    selects fail, the intake took Charlie as a pick and Move to Top moved it, on `main` too."""
+    selects fail, the intake took Charlie as a pick and Move to Top moved it."""
     owner = held_bravo()
     owner.faults.fail("select", times=2)
     late_release(owner)
@@ -380,7 +380,7 @@ def test_work_run_inside_the_listeners_write_keeps_its_cursor() -> None:
     """A UNO call in a mouse listener can let queued work run inside it (`_Mouse._handle`). Here
     type-ahead runs inside the refused release's `addSelection` and picks Echo, moving the cursor
     there. The listener puts back only the cursor it set for its own write, so Echo stays the
-    cursor, as on `main`, rather than the older Hotel."""
+    cursor."""
     owner = held_bravo("Delta")
     ctrl_down(owner)
     add = owner.tree.addSelection
