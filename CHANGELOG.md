@@ -10,7 +10,6 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
   ([#398](https://github.com/viell-dev/slop-calc-sheet-manager/issues/398)).
 - Disable **Rename Sheets…** in shared spreadsheets, where Calc can discard the new names on save
   ([#387](https://github.com/viell-dev/slop-calc-sheet-manager/issues/387)).
-
 - Set the tab colour of the right-clicked sheet or the picked sheets with **Tab Color…** in the
   list's context menu, using Calc's own dialog and Undo. Several targeted sheets stay grouped in
   Calc afterwards, and the footer says so.
@@ -41,6 +40,8 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
   you drag, as when you turn the mouse wheel with the button held, the drag starts only if the
   sheet now at the point you pressed is picked too; release and drag again
   ([#335](https://github.com/viell-dev/slop-calc-sheet-manager/issues/335)).
+- Update development tools to Node.js 24.23.0, actions/setup-node 7.2.0, packaging 26.4 and
+  types-PyYAML 6.0.12.20261206. These dependencies do not ship in the extension.
 
 ## 0.1.0 - 2026-12-03
 
