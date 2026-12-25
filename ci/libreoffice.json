@@ -12,10 +12,10 @@
     "sha256": "8cd04a88396a9230264ff784ec89cc090cbfd0960c192483ba2b80fa53939416"
   },
   "current-26.8": {
-    "version": "26.8.3.1",
+    "version": "26.8.4.1",
     "series": "26.8",
-    "url": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.3.1/deb/x86_64/LibreOffice_26.8.3.1_Linux_x86-64_deb.tar.gz",
-    "sha256": "e7cd3538e85818ff9dd9bb65386769fde927011242aace5a144989f4000dcabf"
+    "url": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.4.1/deb/x86_64/LibreOffice_26.8.4.1_Linux_x86-64_deb.tar.gz",
+    "sha256": "85f94dd96f82406b84270e3818666ef3a906a5963105fcf4c8e7724d3e6bff75"
   },
   "unsupported": {
     "version": "26.2.0.3",
@@ -24,14 +24,14 @@
     "sha256": "e023d236a79b3fd55dcfee68a4169ac58f274f8e5e1c326dfeb414fb8b6e4bfb"
   },
   "macos": {
-    "version": "26.8.3.1",
+    "version": "26.8.4.1",
     "architecture": "x86_64",
-    "url": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.3.1/mac/x86_64/LibreOffice_26.8.3.1_MacOS_x86-64.dmg",
-    "sha256": "bb3c35d628780510915ad9e759d7ed898094d7985d01b2181bd1d4ecd94fd159"
+    "url": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.4.1/mac/x86_64/LibreOffice_26.8.4.1_MacOS_x86-64.dmg",
+    "sha256": "c0600e14f6bc3187b4edeacb770ddbfd6d63ed9f5b8ce27581e9b02e139ce946"
   },
   "windows": {
-    "version": "26.8.3.1",
-    "url": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.3.1/win/x86_64/LibreOffice_26.8.3.1_Win_x86-64.msi",
-    "sha256": "0e6918c273eabbdbbd800ee0dacbbf130a14c13c2e4cec861b06dd59e015bf94"
+    "version": "26.8.4.1",
+    "url": "https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.4.1/win/x86_64/LibreOffice_26.8.4.1_Win_x86-64.msi",
+    "sha256": "ee44cbdb322e78eb730ccc4f6a3363443f71918b8ac7970dd3297a44da4588db"
   }
 }
