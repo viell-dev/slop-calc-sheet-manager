@@ -40,8 +40,10 @@ Notable changes to Sheet Manager, newest first. Version numbers are plain dotted
   you drag, as when you turn the mouse wheel with the button held, the drag starts only if the
   sheet now at the point you pressed is picked too; release and drag again
   ([#335](https://github.com/viell-dev/slop-calc-sheet-manager/issues/335)).
-- Update development tools to Node.js 24.23.0, actions/setup-node 7.2.0, packaging 26.4 and
-  types-PyYAML 6.0.12.20261206. These dependencies do not ship in the extension.
+- Update development tools to Node.js 24.23.0, Ruff 0.17.7, actions/setup-node 7.2.0, packaging 26.4
+  and types-PyYAML 6.0.12.20261206, and the guide's build to Vite 8.4.4, which fixes
+  [a vulnerability in Vite's development server](https://github.com/advisories/GHSA-p4f5-76q4-ffq7).
+  These dependencies do not ship in the extension.
 
 ## 0.1.0 - 2026-12-03
 
