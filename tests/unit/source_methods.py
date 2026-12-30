@@ -1,6 +1,7 @@
 """Load a boundary method without importing LibreOffice's unavailable native Python modules."""
 
 import ast
+import functools
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -8,8 +9,15 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@functools.cache
+def _parsed(path: str) -> ast.Module:
+    """The source at `path`, parsed once: parsing `uno_list.py` takes about 50 ms, and tests load
+    from it for each of thousands of simulated lists. Callers must not change the tree."""
+    return ast.parse((ROOT / path).read_text(encoding="utf-8"))
+
+
 def method(path: str, owner: str, name: str, namespace: dict[str, Any]) -> Any:
-    tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+    tree = _parsed(path)
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == owner)
     node = next(
         node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == name
@@ -20,7 +28,7 @@ def method(path: str, owner: str, name: str, namespace: dict[str, Any]) -> Any:
 
 def source_class(path: str, name: str, namespace: dict[str, Any]) -> Any:
     """Load a whole module-level class the same way, with its globals supplied in `namespace`."""
-    tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+    tree = _parsed(path)
     node = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == name)
     exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), namespace)
     return namespace[name]
@@ -28,7 +36,7 @@ def source_class(path: str, name: str, namespace: dict[str, Any]) -> Any:
 
 def function(path: str, name: str, namespace: dict[str, Any]) -> Any:
     """Load a module-level function the same way, with its globals supplied in `namespace`."""
-    tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+    tree = _parsed(path)
     node = next(
         node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name
     )
@@ -38,7 +46,7 @@ def function(path: str, name: str, namespace: dict[str, Any]) -> Any:
 
 def constant(path: str, name: str) -> Any:
     """The literal value of a module-level assignment, such as a calibration's time limits."""
-    tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+    tree = _parsed(path)
     node = next(
         node
         for node in tree.body
@@ -61,7 +69,7 @@ DND_CONSTANTS = {
 
 def dnd_constant(path: str, name: str) -> int:
     """A module-level assignment built from `DNDConstants`, evaluated with the IDL's values."""
-    tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+    tree = _parsed(path)
     node = next(
         node
         for node in tree.body
